@@ -199,7 +199,7 @@ async function connectLive() {
     const token = typeof result.token === 'string' ? result.token : (result.token && result.token.name);
     if (!token) throw new Error('لم تُرجع وظيفة Supabase رمز دخول صالحاً');
     const model = result.model || MODEL;
-    const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(token);
+    const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(token);
     await new Promise(function (resolve, reject) {
       const ws = new WebSocket(url);
       socket = ws;
