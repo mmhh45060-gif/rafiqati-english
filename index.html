@@ -24,28 +24,327 @@
 <button class="mic" id="mic" aria-label="ابدأ التحدث">🎙</button><div class="label" id="miclabel">اضغط على الميكروفون وتحدث بالإنجليزية أو العربية</div>
 <div class="inputrow"><input id="message" placeholder="اكتب رسالتك هنا..." autocomplete="off"><button class="send" id="send">إرسال</button></div>
 <div class="controls" style="margin-top:12px"><button class="btn" id="speak">🔊 استمع إلى ليلى</button><button class="btn secondary" id="stop">⏹ إيقاف الصوت</button></div>
-<p class="note">هذه واجهة أولية للتجربة. التعرّف على الصوت والصوت المنطوق يعتمدان على دعم المتصفح، والمحادثة الذكية المفتوحة تحتاج ربط خدمة ذكاء اصطناعي صوتية قبل الإطلاق.</p>
+<p class="note">المحادثة المباشرة تعمل بالذكاء الاصطناعي والصوت. اسمح للمتصفح باستخدام الميكروفون عند بدء التحدث.</p>
 <footer style="text-align:center;color:#c9bfd1;font-size:12px;line-height:1.9;padding:16px 8px 4px;border-top:1px solid #393246;margin-top:18px">جميع الحقوق محفوظة للمطور <b style="color:#f0c5df">سعد رشاد اليافعي</b><br><a href="tel:773747222" style="color:#e5b2d0;text-decoration:none;direction:ltr;display:inline-block">773747222</a></footer>
 </main>
 <script>
-const chat=document.getElementById('chat'),statusEl=document.getElementById('status'),mic=document.getElementById('mic'),miclabel=document.getElementById('miclabel');
-let lastReply="Hello! How are you feeling today?";\n// ذاكرة تدريب محلية على هذا الجهاز: تحفظ آخر الرسائل فقط لتحسين متابعة الدروس.\nlet learningHistory=JSON.parse(localStorage.getItem('laylaLearningHistory')||'[]');
-function addBubble(text,who,translation=""){let d=document.createElement('div');d.className='bubble '+(who==='you'?'you':'her');let b=document.createElement('b');b.textContent=who==='you'?'You':'Layla';d.appendChild(b);d.appendChild(document.createElement('br'));d.appendChild(document.createTextNode(text));if(translation){let t=document.createElement('div');t.className='translation';t.textContent=translation;d.appendChild(t)}chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
-function chooseReply(msg){
- const s=msg.toLowerCase();
- if(/hello|hi|مرحبا|السلام/.test(s))return "Hello! It's lovely to talk with you. What did you do today?";
- if(/how are you|كيف حالك/.test(s))return "I'm doing well, thank you! And you? Tell me one good thing about your day.";
- if(/name|اسمك/.test(s))return "My name is Layla. What's your name? You can say: My name is ...";
- if(/thank/.test(s))return "You're very welcome! Let's keep practicing. What would you like to talk about?";
- return "That sounds interesting! Can you tell me a little more? Try using a complete English sentence. I'm listening.";
+const chat = document.getElementById('chat');
+const statusEl = document.getElementById('status');
+const mic = document.getElementById('mic');
+const miclabel = document.getElementById('miclabel');
+const messageInput = document.getElementById('message');
+const SUPABASE_URL = 'https://zavsejgppdokthxmrann.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_x46TKCfXqsgq0wqbeRkiKQ_Apwalx5Z';
+const TOKEN_URL = SUPABASE_URL + '/functions/v1/gemini-live-token';
+const MODEL = 'gemini-3.8-live';
+
+let socket = null;
+let connectPromise = null;
+let sessionReady = false;
+let micStream = null;
+let audioContext = null;
+let micSource = null;
+let micProcessor = null;
+let isListening = false;
+let currentInputText = '';
+let currentOutputText = '';
+let typedPending = false;
+let lastReply = 'Hello! How are you feeling today?';
+let playbackSources = [];
+let nextPlayTime = 0;
+let learningHistory = [];
+try { learningHistory = JSON.parse(localStorage.getItem('laylaLearningHistory') || '[]'); } catch (_) { learningHistory = []; }
+
+function setStatus(text) { statusEl.textContent = text; }
+function addBubble(text, who, translation) {
+  if (!text) return;
+  const d = document.createElement('div');
+  d.className = 'bubble ' + (who === 'you' ? 'you' : 'her');
+  const b = document.createElement('b');
+  b.textContent = who === 'you' ? 'You' : 'Layla';
+  d.appendChild(b);
+  d.appendChild(document.createElement('br'));
+  d.appendChild(document.createTextNode(text));
+  if (translation) {
+    const t = document.createElement('div');
+    t.className = 'translation';
+    t.textContent = translation;
+    d.appendChild(t);
+  }
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+  learningHistory.push({ role: who, text: text, at: Date.now() });
+  learningHistory = learningHistory.slice(-40);
+  try { localStorage.setItem('laylaLearningHistory', JSON.stringify(learningHistory)); } catch (_) {}
 }
-function replyTo(msg){learningHistory.push({role:'user',text:msg,at:Date.now()});learningHistory=learningHistory.slice(-30);localStorage.setItem('laylaLearningHistory',JSON.stringify(learningHistory));addBubble(msg,'you');lastReply=chooseReply(msg);setTimeout(()=>{addBubble(lastReply,'her');speak(lastReply)},500)}
-function speak(text){if(!('speechSynthesis'in window)){statusEl.textContent='الصوت غير مدعوم في هذا المتصفح';return}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.88;let vs=speechSynthesis.getVoices();let female=vs.find(v=>/female|samantha|zira|aria|jenny/i.test(v.name));if(female)u.voice=female;u.onstart=()=>statusEl.textContent='ليلى تتحدث الآن';u.onend=()=>statusEl.textContent='أنا جاهزة لسماعك';speechSynthesis.speak(u)}
-document.getElementById('send').onclick=()=>{let x=document.getElementById('message'),v=x.value.trim();if(v){replyTo(v);x.value=''}};
-document.getElementById('message').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('send').click()});
-document.getElementById('speak').onclick=()=>speak(lastReply);
-document.getElementById('stop').onclick=()=>{speechSynthesis.cancel();statusEl.textContent='تم إيقاف الصوت'};
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(SR){const rec=new SR();rec.lang='en-US';rec.interimResults=false;rec.onstart=()=>{mic.classList.add('listening');statusEl.textContent='أستمع إليك...';miclabel.textContent='تحدث الآن'};rec.onend=()=>{mic.classList.remove('listening');miclabel.textContent='اضغط على الميكروفون وتحدث بالإنجليزية'};rec.onerror=()=>{statusEl.textContent='لم أتمكن من سماعك، حاول مرة أخرى'};rec.onresult=e=>{let v=e.results[0][0].transcript;replyTo(v)};mic.onclick=()=>{try{rec.start()}catch(e){statusEl.textContent='انتظر قليلاً ثم حاول مجدداً'}}}
-else{mic.disabled=true;miclabel.textContent='التحدث الصوتي غير مدعوم هنا؛ استخدم خانة الكتابة'}
+function encodeBytes(bytes) {
+  let binary = '';
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + step, bytes.length)));
+  }
+  return btoa(binary);
+}
+function downsampleTo16k(input, inputRate) {
+  if (inputRate === 16000) return input;
+  const ratio = inputRate / 16000;
+  const length = Math.floor(input.length / ratio);
+  const output = new Float32Array(length);
+  for (let i = 0; i < length; i++) {
+    const start = Math.floor(i * ratio);
+    const end = Math.min(Math.floor((i + 1) * ratio), input.length);
+    let sum = 0;
+    for (let j = start; j < end; j++) sum += input[j];
+    output[i] = sum / Math.max(1, end - start);
+  }
+  return output;
+}
+function sendAudioChunk(floatSamples) {
+  if (!socket || socket.readyState !== WebSocket.OPEN || !sessionReady) return;
+  const samples = downsampleTo16k(floatSamples, audioContext.sampleRate);
+  const pcm = new Uint8Array(samples.length * 2);
+  const view = new DataView(pcm.buffer);
+  for (let i = 0; i < samples.length; i++) {
+    const value = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(i * 2, value < 0 ? value * 32768 : value * 32767, true);
+  }
+  socket.send(JSON.stringify({
+    realtimeInput: {
+      audio: { data: encodeBytes(pcm), mimeType: 'audio/pcm;rate=16000' }
+    }
+  }));
+}
+function stopPlayback() {
+  playbackSources.forEach(function (source) { try { source.stop(); } catch (_) {} });
+  playbackSources = [];
+  if (audioContext) nextPlayTime = audioContext.currentTime;
+}
+function playPcm24k(base64) {
+  if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioContext.state === 'suspended') audioContext.resume();
+  const binary = atob(base64);
+  const count = Math.floor(binary.length / 2);
+  const samples = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    let value = binary.charCodeAt(i * 2) | (binary.charCodeAt(i * 2 + 1) << 8);
+    if (value >= 32768) value -= 65536;
+    samples[i] = value / 32768;
+  }
+  if (!count) return;
+  const buffer = audioContext.createBuffer(1, count, 24000);
+  buffer.copyToChannel(samples, 0);
+  const source = audioContext.createBufferSource();
+  source.buffer = buffer;
+  source.connect(audioContext.destination);
+  const startAt = Math.max(audioContext.currentTime + 0.03, nextPlayTime);
+  source.start(startAt);
+  nextPlayTime = startAt + buffer.duration;
+  playbackSources.push(source);
+  source.onended = function () { playbackSources = playbackSources.filter(function (x) { return x !== source; }); };
+}
+function handleServerMessage(data) {
+  if (data.setupComplete) {
+    sessionReady = true;
+    setStatus('ليلى متصلة وجاهزة للمحادثة');
+    return;
+  }
+  if (data.error) {
+    setStatus('تعذر الاتصال: ' + (data.error.message || 'خطأ من خدمة المحادثة'));
+    return;
+  }
+  const content = data.serverContent;
+  if (!content) return;
+  if (content.inputTranscription && content.inputTranscription.text) {
+    currentInputText += content.inputTranscription.text;
+  }
+  if (content.outputTranscription && content.outputTranscription.text) {
+    currentOutputText += content.outputTranscription.text;
+  }
+  if (content.modelTurn && content.modelTurn.parts) {
+    content.modelTurn.parts.forEach(function (part) {
+      if (part.inlineData && part.inlineData.data) playPcm24k(part.inlineData.data);
+    });
+  }
+  if (content.interrupted) stopPlayback();
+  if (content.turnComplete) {
+    if (currentInputText.trim() && !typedPending) addBubble(currentInputText.trim(), 'you');
+    if (currentOutputText.trim()) {
+      lastReply = currentOutputText.trim();
+      addBubble(lastReply, 'her');
+    }
+    currentInputText = '';
+    currentOutputText = '';
+    typedPending = false;
+    setStatus(isListening ? 'أستمع إليك... تحدث براحتك' : 'ليلى جاهزة لسماعك');
+  }
+}
+async function connectLive() {
+  if (socket && socket.readyState === WebSocket.OPEN && sessionReady) return;
+  if (connectPromise) return connectPromise;
+  connectPromise = (async function () {
+    setStatus('جارٍ الاتصال بليلى...');
+    const response = await fetch(TOKEN_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_PUBLISHABLE_KEY,
+        'Authorization': 'Bearer ' + SUPABASE_PUBLISHABLE_KEY
+      },
+      body: JSON.stringify({})
+    });
+    const result = await response.json();
+    if (!response.ok || result.error) {
+      throw new Error(result.error || result.message || ('تعذر إصدار رمز الدخول (' + response.status + ')'));
+    }
+    const token = typeof result.token === 'string' ? result.token : (result.token && result.token.name);
+    if (!token) throw new Error('لم تُرجع وظيفة Supabase رمز دخول صالحاً');
+    const model = result.model || MODEL;
+    const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(token);
+    await new Promise(function (resolve, reject) {
+      const ws = new WebSocket(url);
+      socket = ws;
+      sessionReady = false;
+      let settled = false;
+      const timeout = setTimeout(function () {
+        if (!settled) { settled = true; try { ws.close(); } catch (_) {} reject(new Error('انتهت مهلة الاتصال؛ حاول مرة أخرى')); }
+      }, 25000);
+      ws.onopen = function () {
+        ws.send(JSON.stringify({
+          setup: {
+            model: 'models/' + model.replace(/^models\//, ''),
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }
+            },
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+            systemInstruction: {
+              parts: [{
+                text: 'You are Layla, a warm, patient bilingual English learning companion for an Arabic-speaking learner. Speak naturally and clearly. Understand both Arabic and English. If the learner speaks Arabic, explain simply in Arabic and include a short useful English example. If the learner speaks English, answer mainly in simple natural English, gently correct important mistakes, and briefly explain in Arabic when helpful. Keep replies friendly and concise, ask one question at a time, encourage the learner, and use your natural spoken voice. Do not claim to be human.'
+              }]
+            }
+          }
+        }));
+      };
+      ws.onmessage = function (event) {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.setupComplete && !settled) {
+            settled = true;
+            clearTimeout(timeout);
+            sessionReady = true;
+            resolve();
+          }
+          handleServerMessage(data);
+        } catch (error) {
+          console.error('Live message error:', error);
+        }
+      };
+      ws.onerror = function () {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timeout);
+          reject(new Error('تعذر فتح اتصال Gemini Live؛ تحقق من إعدادات الوظيفة والموديل'));
+        }
+        setStatus('حدث خطأ في الاتصال الصوتي');
+      };
+      ws.onclose = function (event) {
+        sessionReady = false;
+        if (socket === ws) socket = null;
+        if (!settled) {
+          settled = true;
+          clearTimeout(timeout);
+          reject(new Error('أُغلق الاتصال قبل اكتمال الإعداد (رمز ' + event.code + ')'));
+        } else {
+          setStatus('انتهت جلسة ليلى؛ أرسل رسالة أو اضغط الميكروفون للاتصال مجدداً');
+        }
+      };
+    });
+  })();
+  try {
+    await connectPromise;
+  } finally {
+    connectPromise = null;
+  }
+}
+async function startMicrophone() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error('المتصفح لا يدعم الميكروفون؛ افتح الرابط عبر HTTPS أو استخدم الكتابة');
+  }
+  await connectLive();
+  if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  await audioContext.resume();
+  micStream = await navigator.mediaDevices.getUserMedia({
+    audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+  });
+  micSource = audioContext.createMediaStreamSource(micStream);
+  micProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+  micProcessor.onaudioprocess = function (event) {
+    const input = event.inputBuffer.getChannelData(0);
+    sendAudioChunk(new Float32Array(input));
+    event.outputBuffer.getChannelData(0).fill(0);
+  };
+  micSource.connect(micProcessor);
+  micProcessor.connect(audioContext.destination);
+  isListening = true;
+  mic.classList.add('listening');
+  mic.textContent = '⏹';
+  miclabel.textContent = 'اضغط لإيقاف الميكروفون';
+  setStatus('أستمع إليك... تحدث بالإنجليزية أو العربية');
+}
+function stopMicrophone() {
+  if (micProcessor) { try { micProcessor.disconnect(); } catch (_) {} micProcessor.onaudioprocess = null; micProcessor = null; }
+  if (micSource) { try { micSource.disconnect(); } catch (_) {} micSource = null; }
+  if (micStream) { micStream.getTracks().forEach(function (track) { track.stop(); }); micStream = null; }
+  if (socket && socket.readyState === WebSocket.OPEN && sessionReady) {
+    socket.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+  }
+  isListening = false;
+  mic.classList.remove('listening');
+  mic.textContent = '🎙';
+  miclabel.textContent = 'اضغط على الميكروفون وتحدث بالإنجليزية أو العربية';
+  if (sessionReady) setStatus('الميكروفون متوقف؛ يمكنك الكتابة أو تشغيله مجدداً');
+}
+async function sendText() {
+  const value = messageInput.value.trim();
+  if (!value) return;
+  try {
+    await connectLive();
+    if (!socket || socket.readyState !== WebSocket.OPEN || !sessionReady) throw new Error('الاتصال غير جاهز؛ حاول مرة أخرى');
+    addBubble(value, 'you');
+    typedPending = true;
+    currentInputText = '';
+    currentOutputText = '';
+    messageInput.value = '';
+    setStatus('ليلى تفكر وتجيبك...');
+    socket.send(JSON.stringify({ realtimeInput: { text: value } }));
+  } catch (error) {
+    setStatus(error.message || 'تعذر إرسال الرسالة');
+  }
+}
+document.getElementById('send').addEventListener('click', sendText);
+messageInput.addEventListener('keydown', function (event) {
+  if (event.key === 'Enter') { event.preventDefault(); sendText(); }
+});
+mic.addEventListener('click', async function () {
+  if (isListening) { stopMicrophone(); return; }
+  mic.disabled = true;
+  try { await startMicrophone(); }
+  catch (error) { setStatus(error.message || 'تعذر تشغيل الميكروفون'); }
+  finally { mic.disabled = false; }
+});
+document.getElementById('speak').addEventListener('click', function () {
+  if (audioContext) audioContext.resume();
+  if (lastReply) setStatus('تصل إجابة ليلى الصوتية تلقائياً أثناء المحادثة المباشرة');
+});
+document.getElementById('stop').addEventListener('click', function () {
+  stopMicrophone();
+  stopPlayback();
+  setStatus('تم إيقاف الميكروفون والصوت');
+});
+window.addEventListener('beforeunload', function () {
+  stopMicrophone();
+  if (socket) socket.close();
+});
+setStatus('جاهزة؛ اكتب رسالة أو اضغط الميكروفون لبدء المحادثة المباشرة');
 </script></body></html>
