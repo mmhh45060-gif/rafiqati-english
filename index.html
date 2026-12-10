@@ -31,6 +31,8 @@ button,.mic,.send,.btn{position:relative;z-index:2;pointer-events:auto;touch-act
 <script>
 const chat = document.getElementById('chat');
 const statusEl = document.getElementById('status');
+window.addEventListener('error', function (event) { const el = document.getElementById('status'); if (el) el.textContent = 'خطأ في تشغيل التطبيق: ' + (event.message || 'خطأ JavaScript'); });
+document.addEventListener('click', function (event) { const button = event.target.closest('button'); if (button) { const el = document.getElementById('status'); if (el) el.textContent = 'تم التقاط الضغط على زر: ' + (button.textContent.trim() || button.id); } }, true);
 const mic = document.getElementById('mic');
 const miclabel = document.getElementById('miclabel');
 const messageInput = document.getElementById('message');
