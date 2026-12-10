@@ -261,12 +261,13 @@ async function connectLive() {
       ws.onclose = function (event) {
         sessionReady = false;
         if (socket === ws) socket = null;
+        const closeInfo = 'رمز الإغلاق: ' + event.code + (event.reason ? ' — ' + event.reason : ' — لم يرسل الخادم سبباً');
         if (!settled) {
           settled = true;
           clearTimeout(timeout);
-          reject(new Error('أُغلق الاتصال قبل اكتمال الإعداد (رمز ' + event.code + ')'));
+          reject(new Error('أُغلق الاتصال قبل اكتمال الإعداد. ' + closeInfo));
         } else {
-          setStatus('انتهت جلسة ليلى؛ أرسل رسالة أو اضغط الميكروفون للاتصال مجدداً');
+          setStatus('انتهت جلسة ليلى. ' + closeInfo);
         }
       };
     });
