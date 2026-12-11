@@ -400,35 +400,13 @@ async function connectLive() {
   }
 }
 async function prepareAvatarAudio() {
-  if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
-  await audioContext.resume();
-  if (!window.laylaAvatar || !window.laylaAvatarReady) {
-    throw new Error('شخصية ليلى ثلاثية الأبعاد لم تكتمل بعد. انتظر قليلاً ثم أعد المحاولة.');
+  // Use the browser's native audio output directly; the custom portrait does not need a 3D audio renderer.
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
   }
-  if (!window.laylaAvatarAudioDestination) {
-    window.laylaAvatarAudioDestination = audioContext.createMediaStreamDestination();
-  }
-  // Share one attachment operation so mic/text clicks cannot race each other.
-  if (!window.laylaAvatarStreamAttached) {
-    if (!window.laylaAvatarAttachPromise) {
-      window.laylaAvatarAttachPromise = window.laylaAvatar.attachStream(
-        window.laylaAvatarAudioDestination.stream
-      ).catch(function (error) {
-        window.laylaAvatarAttachPromise = null;
-        console.error('Layla avatar audio attach failed:', error);
-        throw error;
-      });
-    }
-    try {
-      await window.laylaAvatarAttachPromise;
-      window.laylaAvatarStreamAttached = true;
-      setStatus('تم ربط صوت ليلى بالشخصية؛ يمكنك بدء المحادثة الآن.');
-    } catch (error) {
-      setStatus('تعذر ربط الصوت بالشخصية المتحركة: ' + (error.message || error));
-      throw error;
-    }
-  }
+  if (audioContext.state !== 'running') await audioContext.resume();
 }
+
 async function startMicrophone() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     throw new Error('المتصفح لا يدعم الميكروفون؛ افتح الرابط عبر HTTPS أو استخدم الكتابة');
@@ -546,57 +524,7 @@ window.addEventListener('beforeunload', function () {
 
 setStatus('جاهزة؛ اكتب رسالة أو اضغط الميكروفون لبدء المحادثة المباشرة');
 </script>
-<script type="module">
-import { TalkingAvatar, AVATARS } from "@interviewflowai/talking-avatar";
-(async function initLaylaAvatar() {
-  const stage = document.getElementById('laylaAvatarStage');
-  if (!stage) return;
-  try {
-    // Limit only the avatar renderer's initial WebGL pixel ratio on mobile.
-    // Restore the browser value immediately after the renderer captures it.
-    const dprDescriptor = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
-    let dprLimited = false;
-    try {
-      Object.defineProperty(window, 'devicePixelRatio', {
-        configurable: true,
-        value: Math.min(window.devicePixelRatio || 1, 1.25)
-      });
-      dprLimited = true;
-    } catch (_) {}
-    let avatar;
-    try {
-      avatar = new TalkingAvatar({
-        container: stage,
-        avatarUrl: AVATARS.sofia,
-        streamDelayMs: 150,
-        onError: function(error) {
-          console.error('Layla 3D avatar:', error);
-          const status = document.getElementById('status');
-          stage.classList.add('avatar-failed');
-          if (status) status.textContent = 'تعذر تحميل الشخصية ثلاثية الأبعاد؛ تظهر الصورة البديلة حالياً.';
-        }
-      });
-    } finally {
-      if (dprLimited) {
-        if (dprDescriptor) Object.defineProperty(window, 'devicePixelRatio', dprDescriptor);
-        else delete window.devicePixelRatio;
-      }
-    }
-    window.laylaAvatar = avatar;
-    await avatar.ready;
-    window.laylaAvatarReady = true;
-    stage.classList.add('avatar-ready');
-    avatar.setStatus('listening');
-    console.info('Layla 3D avatar ready');
-  } catch (error) {
-    console.error('Layla avatar init failed:', error);
-    window.laylaAvatarReady = false;
-    stage.classList.add('avatar-failed');
-    const status = document.getElementById('status');
-    if (status) status.textContent = 'لم يتم تحميل شخصية ليلى ثلاثية الأبعاد: ' + (error.message || error);
-  }
-})();
-</script><script>
+<script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('./sw.js').catch(function (error) {
