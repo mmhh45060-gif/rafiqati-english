@@ -217,17 +217,23 @@ async function connectLive() {
       sessionReady = false;
       let settled = false;
       let timedOut = false;
+      let opened = false;
       let lastServerError = '';
       const timeout = setTimeout(function () {
         if (!settled) {
           timedOut = true;
           settled = true;
-          setStatus('انتهت مهلة انتظار رد Gemini بعد 25 ثانية؛ لم تكتمل تهيئة الجلسة.');
-          reject(new Error('انتهت مهلة الاتصال بـ Gemini؛ لم يصل تأكيد بدء الجلسة.'));
+          const stageMessage = opened
+            ? 'اتصل المتصفح بخادم Gemini، لكن الخادم لم يؤكد إعداد الجلسة خلال 25 ثانية.'
+            : 'المتصفح لم يُكمل فتح اتصال WebSocket مع Gemini خلال 25 ثانية؛ لم يتم إرسال إعداد الجلسة بعد.';
+          setStatus(stageMessage);
+          reject(new Error(stageMessage));
           try { ws.close(); } catch (_) {}
         }
       }, 25000);
       ws.onopen = function () {
+        opened = true;
+        setStatus('تم فتح اتصال Gemini. جارٍ انتظار تأكيد بدء الجلسة...');
         ws.send(JSON.stringify({
           setup: {
             model: 'models/' + model.replace(/^models\//, ''),
@@ -262,13 +268,14 @@ async function connectLive() {
           console.error('Live message error:', error);
         }
       };
-      ws.onerror = function () {
+      ws.onerror = function (event) {
+        const detail = event && event.message ? event.message : 'لم يرسل المتصفح تفاصيل إضافية';
         if (!settled) {
           settled = true;
           clearTimeout(timeout);
-          reject(new Error('تعذر فتح اتصال Gemini Live؛ تحقق من إعدادات الوظيفة والموديل'));
+          reject(new Error('فشل اتصال WebSocket مع Gemini: ' + detail));
         }
-        setStatus('حدث خطأ في الاتصال الصوتي');
+        setStatus('خطأ في قناة الاتصال مع Gemini: ' + detail);
       };
       ws.onclose = function (event) {
         sessionReady = false;
