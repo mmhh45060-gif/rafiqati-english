@@ -23,9 +23,8 @@ jobs:
       - name: Install dependencies and create Android project
         run: |
           npm install
-          mkdir -p www
-          npx cap add android
           npm run build
+          npx cap add android
       - name: Configure microphone foreground service
         run: |
           python3 - <<'PY'
