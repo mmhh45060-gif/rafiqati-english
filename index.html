@@ -236,17 +236,9 @@ async function connectLive() {
         setStatus('تم فتح اتصال Gemini. جارٍ انتظار تأكيد بدء الجلسة...');
         ws.send(JSON.stringify({
           setup: {
-            model: 'models/' + model.replace(/^models\//, ''),
-            generationConfig: {
-              responseModalities: ['AUDIO'],
-              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }
-            },
-            // Keep setup identical to the configuration locked into the Supabase ephemeral token.
-            systemInstruction: {
-              parts: [{
-                text: 'You are Layla, a friendly female English teacher. Speak naturally and warmly. Help the learner practice English. Use simple English suitable for beginners. If the learner does not understand, explain briefly in Arabic. Ask one question at a time and wait for the learner\'s answer. Correct mistakes gently and encourage the learner. Keep the conversation interactive and voice-based.'
-              }]
-            }
+            // The Supabase ephemeral token already locks model + audio + voice + system instruction.
+            // Do not resend config fields here; the constrained endpoint rejects conflicting setup.
+            model: 'models/' + model.replace(/^models\//, '')
           }
         }));
       };
