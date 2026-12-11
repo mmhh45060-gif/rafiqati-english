@@ -29,7 +29,7 @@ button,.mic,.send,.btn{position:relative;z-index:2;pointer-events:auto;touch-act
 body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 .note{color:#a9a2b6;font-size:11px;line-height:1.6;text-align:center;margin:16px 8px 0}
 .hero #laylaAvatarStage{position:absolute;inset:0;width:100%;height:100%;z-index:1;background:radial-gradient(ellipse at 50% 35%,#51445f,#211b2b 75%)}
-.hero #laylaAvatarStage canvas{display:block;width:100%!important;height:100%!important;outline:none;opacity:1!important;pointer-events:none;position:relative;z-index:1}.hero #laylaAvatarStage .layla-photo{display:none!important;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;z-index:2}.hero #laylaAvatarStage.avatar-failed .layla-photo{display:block!important}@keyframes laylaFloat{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}.hero .shade{z-index:3}.hero .person{z-index:4}.hero>img{display:none!important}
+.hero #laylaAvatarStage canvas{display:block;width:100%!important;height:100%!important;outline:none;opacity:1!important;pointer-events:none;position:relative;z-index:1}.hero #laylaAvatarStage .layla-photo{display:block!important;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;z-index:2}.hero #laylaAvatarStage.avatar-failed .layla-photo{display:block!important} .hero #laylaAvatarStage.avatar-ready .layla-photo{display:none!important}@keyframes laylaFloat{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}.hero .shade{z-index:3}.hero .person{z-index:4}.hero>img{display:none!important}
 .hero .shade{z-index:2}.hero .person{z-index:3}
 </style></head>
 <body class="text-mode-hidden"><main class="wrap">
@@ -567,7 +567,7 @@ import { TalkingAvatar, AVATARS } from "@interviewflowai/talking-avatar";
     try {
       avatar = new TalkingAvatar({
         container: stage,
-        avatarUrl: AVATARS.sofia,
+        avatarUrl: AVATARS.female,
         streamDelayMs: 150,
         onError: function(error) {
           console.error('Layla 3D avatar:', error);
@@ -585,6 +585,7 @@ import { TalkingAvatar, AVATARS } from "@interviewflowai/talking-avatar";
     window.laylaAvatar = avatar;
     await avatar.ready;
     window.laylaAvatarReady = true;
+    stage.classList.add('avatar-ready');
     avatar.setStatus('listening');
     console.info('Layla 3D avatar ready');
   } catch (error) {
