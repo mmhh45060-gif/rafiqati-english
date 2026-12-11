@@ -1,12 +1,12 @@
 
-const CACHE_NAME = 'layla-pwa-v23';
+const CACHE_NAME = 'layla-pwa-v24';
 
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
-  './layla-new.jpg',
+  './layla-avatar.jpg',
 ];
 
 self.addEventListener('install', event => {
