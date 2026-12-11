@@ -1,0 +1,21 @@
+{
+  "name": "رفيقتي الإنجليزية – ليلى",
+  "short_name": "ليلى",
+  "description": "تعلم الإنجليزية بالمحادثة الصوتية والكتابية مع ليلى",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#11101a",
+  "theme_color": "#171426",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
