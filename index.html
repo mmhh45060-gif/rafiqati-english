@@ -430,35 +430,40 @@ async function prepareAvatarAudio() {
   }
 }
 async function startMicrophone() {
-  // In the Android app, start the foreground notification service while the app is visible.
-  // The browser/PWA version safely skips this native-only step.
-  const nativeBackground = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LaylaBackground;
-  if (nativeBackground && nativeBackground.startService) {
-    await nativeBackground.startService();
-  }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     throw new Error('المتصفح لا يدعم الميكروفون؛ افتح الرابط عبر HTTPS أو استخدم الكتابة');
   }
-  await prepareAvatarAudio();
-  await connectLive();
+  // Ask Android for microphone access first; Android 14 requires this before a mic foreground service.
   micStream = await navigator.mediaDevices.getUserMedia({
     audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
   });
-  micSource = audioContext.createMediaStreamSource(micStream);
-  micProcessor = audioContext.createScriptProcessor(4096, 1, 1);
-  micProcessor.onaudioprocess = function (event) {
-    const input = event.inputBuffer.getChannelData(0);
-    sendAudioChunk(new Float32Array(input));
-    event.outputBuffer.getChannelData(0).fill(0);
-  };
-  micSource.connect(micProcessor);
-  micProcessor.connect(audioContext.destination);
-  isListening = true;
-  document.querySelector('.hero').classList.add('listening');
-  mic.classList.add('listening');
-  mic.textContent = '⏹';
-  miclabel.textContent = 'اضغط لإيقاف الميكروفون';
-  setStatus('أستمع إليك... تحدث بالإنجليزية أو العربية');
+  try {
+    // Start the native foreground service while the app is still visible.
+    const nativeBackground = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LaylaBackground;
+    if (nativeBackground && nativeBackground.startService) await nativeBackground.startService();
+    await prepareAvatarAudio();
+    await connectLive();
+    micSource = audioContext.createMediaStreamSource(micStream);
+    micProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+    micProcessor.onaudioprocess = function (event) {
+      const input = event.inputBuffer.getChannelData(0);
+      sendAudioChunk(new Float32Array(input));
+      event.outputBuffer.getChannelData(0).fill(0);
+    };
+    micSource.connect(micProcessor);
+    micProcessor.connect(audioContext.destination);
+    isListening = true;
+    document.querySelector('.hero').classList.add('listening');
+    mic.classList.add('listening');
+    mic.textContent = '⏹';
+    miclabel.textContent = 'اضغط لإيقاف الميكروفون';
+    setStatus('أستمع إليك... تحدث بالإنجليزية أو العربية');
+  } catch (error) {
+    if (micStream) { micStream.getTracks().forEach(function (track) { track.stop(); }); micStream = null; }
+    const nativeBackground = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LaylaBackground;
+    if (nativeBackground && nativeBackground.stopService) nativeBackground.stopService().catch(function () {});
+    throw error;
+  }
 }
 function stopMicrophone() {
   const nativeBackground = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LaylaBackground;
