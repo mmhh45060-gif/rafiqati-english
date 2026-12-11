@@ -44,27 +44,19 @@ body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 .hero .mouth{z-index:2}
 
 
-/* Layla: original nine-expression sprite sheet (3x3). */
-.hero .layla-sprite{position:absolute;inset:0;width:100%;height:100%;z-index:0;background-image:url('./layla-expressions-spritesheet.png');background-repeat:no-repeat;background-size:300% 300%;background-position:0% 0%;transform-origin:center center}
-@keyframes laylaNineExpressions{
-  0%,11.11%{background-position:0% 0%}
-  11.12%,22.22%{background-position:50% 0%}
-  22.23%,33.33%{background-position:100% 0%}
-  33.34%,44.44%{background-position:0% 50%}
-  44.45%,55.55%{background-position:50% 50%}
-  55.56%,66.66%{background-position:100% 50%}
-  66.67%,77.77%{background-position:0% 100%}
-  77.78%,88.88%{background-position:50% 100%}
-  88.89%,100%{background-position:100% 100%}
-}
-.hero.speaking .layla-sprite{animation:laylaNineExpressions 1.35s steps(1,end) infinite}
-.hero.listening .layla-sprite{animation:laylaNineExpressions 5.4s steps(1,end) infinite}
-.hero .shade{z-index:1}.hero .person{z-index:2}
+/* Layla: one fixed portrait; only eyelids and mouth move. */
+.hero .layla-sprite{position:absolute;inset:0;width:100%;height:100%;z-index:0;background-image:url('./layla-expressions-spritesheet.png');background-repeat:no-repeat;background-size:cover;background-position:center 25%;transform:none!important;animation:none!important}
+.hero .layla-eye{position:absolute;top:24.5%;width:8%;height:2.3%;z-index:2;pointer-events:none;background:linear-gradient(180deg,#e9aa9c,#f2c1ad 70%,#e8a99a);border-radius:50%;transform:scaleY(0);transform-origin:top center;animation:laylaBlink 5.2s infinite}
+.hero .layla-eye-left{left:43.2%;animation-delay:.15s}
+.hero .layla-eye-right{left:59.7%;animation-delay:.15s}
+@keyframes laylaBlink{0%,45%,48%,100%{transform:scaleY(0)}46.5%,47.5%{transform:scaleY(1)}}
+.hero .layla-sprite .mouth{left:53.5%;top:42.8%;width:14%;height:17px;z-index:3;opacity:0;transform:translateX(-50%) scaleY(var(--mouth-open,.08));transform-origin:center;background:radial-gradient(ellipse at center,#35101d 0%,#70283c 58%,#b94e68 82%,#e7a0b4 100%);border-radius:50%;box-shadow:0 1px 3px #2b101b88;transition:opacity .08s linear,transform .07s ease-out}
+.hero .shade{z-index:1}.hero .person{z-index:4}
 
 </style></head>
 <body class="text-mode-hidden"><main class="wrap">
 <header class="top"><div><div class="brand">رفيقتي الإنجليزية <span style="color:#dfa4c5">♥</span></div><div class="sub">تعلّم بالمحادثة، خطوة بخطوة</div></div><div class="pill">نسخة تجريبية</div></header>
-<section class="hero"><div class="layla-sprite" role="img" aria-label="ليلى بتسعة تعابير وجه متحركة"></div><div class="shade"></div><div class="person"><h1>ليلى <span style="font-size:15px;color:#f0c8df">Layla</span> <span style="font-size:12px;color:#f3c4dc;font-weight:500">بواسطة سعد رشاد اليافعي</span></h1><p>مرحباً! أنا هنا لنتحدث ونتعلم الإنجليزية معاً.</p></div></section>
+<section class="hero"><div class="layla-sprite" role="img" aria-label="صورة ليلى الثابتة"><span class="layla-eye layla-eye-left"></span><span class="layla-eye layla-eye-right"></span><div class="mouth" id="laylaMouth" aria-hidden="true"></div></div><div class="shade"></div><div class="person"><h1>ليلى <span style="font-size:15px;color:#f0c8df">Layla</span> <span style="font-size:12px;color:#f3c4dc;font-weight:500">بواسطة سعد رشاد اليافعي</span></h1><p>مرحباً! أنا هنا لنتحدث ونتعلم الإنجليزية معاً.</p></div></section>
 <div class="status"><span class="dot"></span><span id="status">أنا جاهزة لسماعك</span></div>
 <button class="text-toggle" id="toggleText" type="button" aria-expanded="false">💬 عرض المحادثة المكتوبة</button>
 <section class="chat" id="chat"><div class="bubble her"><b>Layla</b><br>Hello! How are you feeling today?<div class="translation">مرحباً! كيف تشعر اليوم؟</div></div></section>
