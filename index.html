@@ -444,7 +444,7 @@ async function startMicrophone() {
     await prepareAvatarAudio();
     await connectLive();
     micSource = audioContext.createMediaStreamSource(micStream);
-    micProcessor = audioContext.createScriptProcessor(2048, 1, 1);
+    micProcessor = audioContext.createScriptProcessor(4096, 1, 1);
     micProcessor.onaudioprocess = function (event) {
       const input = event.inputBuffer.getChannelData(0);
       sendAudioChunk(new Float32Array(input));
@@ -552,17 +552,36 @@ import { TalkingAvatar, AVATARS } from "@interviewflowai/talking-avatar";
   const stage = document.getElementById('laylaAvatarStage');
   if (!stage) return;
   try {
-    const avatar = new TalkingAvatar({
-      container: stage,
-      avatarUrl: AVATARS.sofia,
-      streamDelayMs: 120,
-      onError: function(error) {
-        console.error('Layla 3D avatar:', error);
-        const status = document.getElementById('status');
-        stage.classList.add('avatar-failed');
-        if (status) status.textContent = 'تعذر تحميل الشخصية ثلاثية الأبعاد؛ تظهر الصورة البديلة حالياً.';
+    // Limit only the avatar renderer's initial WebGL pixel ratio on mobile.
+    // Restore the browser value immediately after the renderer captures it.
+    const dprDescriptor = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+    let dprLimited = false;
+    try {
+      Object.defineProperty(window, 'devicePixelRatio', {
+        configurable: true,
+        value: Math.min(window.devicePixelRatio || 1, 1.25)
+      });
+      dprLimited = true;
+    } catch (_) {}
+    let avatar;
+    try {
+      avatar = new TalkingAvatar({
+        container: stage,
+        avatarUrl: AVATARS.sofia,
+        streamDelayMs: 150,
+        onError: function(error) {
+          console.error('Layla 3D avatar:', error);
+          const status = document.getElementById('status');
+          stage.classList.add('avatar-failed');
+          if (status) status.textContent = 'تعذر تحميل الشخصية ثلاثية الأبعاد؛ تظهر الصورة البديلة حالياً.';
+        }
+      });
+    } finally {
+      if (dprLimited) {
+        if (dprDescriptor) Object.defineProperty(window, 'devicePixelRatio', dprDescriptor);
+        else delete window.devicePixelRatio;
       }
-    });
+    }
     window.laylaAvatar = avatar;
     await avatar.ready;
     window.laylaAvatarReady = true;
