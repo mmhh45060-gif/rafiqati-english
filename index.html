@@ -349,6 +349,7 @@ async function startMicrophone() {
   micSource.connect(micProcessor);
   micProcessor.connect(audioContext.destination);
   isListening = true;
+  document.querySelector('.hero').classList.add('listening');
   mic.classList.add('listening');
   mic.textContent = '⏹';
   miclabel.textContent = 'اضغط لإيقاف الميكروفون';
@@ -362,6 +363,7 @@ function stopMicrophone() {
     socket.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
   }
   isListening = false;
+  document.querySelector('.hero').classList.remove('listening');
   mic.classList.remove('listening');
   mic.textContent = '🎙';
   miclabel.textContent = 'اضغط على الميكروفون وتحدث بالإنجليزية أو العربية';
