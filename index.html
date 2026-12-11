@@ -73,7 +73,9 @@ let lastReply = 'Hello! How are you feeling today?';
 let playbackSources = [];
 let nextPlayTime = 0;
 let learningHistory = [];
+let contextSentForSocket = null;
 try { learningHistory = JSON.parse(localStorage.getItem('laylaLearningHistory') || '[]'); } catch (_) { learningHistory = []; }
+if (!Array.isArray(learningHistory)) learningHistory = [];
 
 function setStatus(text) { statusEl.textContent = text; }
 document.getElementById('toggleText').addEventListener('click', function () {
@@ -102,6 +104,31 @@ function addBubble(text, who, translation) {
   learningHistory = learningHistory.slice(-40);
   try { localStorage.setItem('laylaLearningHistory', JSON.stringify(learningHistory)); } catch (_) {}
 }
+function restoreLearningHistory() {
+  const saved = learningHistory.filter(function (item) {
+    return item && (item.role === 'you' || item.role === 'her') && typeof item.text === 'string';
+  }).slice(-40);
+  chat.innerHTML = '';
+  if (!saved.length) {
+    const d = document.createElement('div');
+    d.className = 'bubble her';
+    d.innerHTML = '<b>Layla</b><br>Hello! How are you feeling today?<div class="translation">مرحباً! كيف تشعر اليوم؟</div>';
+    chat.appendChild(d);
+    return;
+  }
+  saved.forEach(function (item) {
+    const d = document.createElement('div');
+    d.className = 'bubble ' + (item.role === 'you' ? 'you' : 'her');
+    const b = document.createElement('b');
+    b.textContent = item.role === 'you' ? 'You' : 'Layla';
+    d.appendChild(b);
+    d.appendChild(document.createElement('br'));
+    d.appendChild(document.createTextNode(item.text));
+    chat.appendChild(d);
+  });
+  chat.scrollTop = chat.scrollHeight;
+}
+restoreLearningHistory();
 function encodeBytes(bytes) {
   let binary = '';
   const step = 0x8000;
@@ -360,6 +387,14 @@ async function connectLive() {
   })();
   try {
     await connectPromise;
+    if (socket && socket.readyState === WebSocket.OPEN && sessionReady && contextSentForSocket !== socket) {
+      const saved = learningHistory.slice(-30).map(function (item) {
+        return (item.role === 'you' ? 'المستخدم' : 'ليلى') + ': ' + item.text;
+      }).join('\\n');
+      const memoryPrompt = 'أنتِ ليلى، رفيقة المستخدم لتعلم الإنجليزية. تابعي المحادثة السابقة ولا تتصرفي كأنها بداية جديدة. تذكري أن اسمك ليلى. استخدمي سجل المحادثة التالي كذاكرة مستمرة، واستنتجي اسم المستخدم وأي معلومات أخبرك بها إن كانت موجودة. لا تخترعي معلومات غير موجودة، وإذا لم تجدي اسمه اسأليه بلطف عن اسمه واحتفظي به في سياق هذه المحادثة. أجيبي بشكل طبيعي ولا تقرئي سجل الذاكرة بصوت عالٍ.\\nسجل المحادثة السابق:\\n' + (saved || 'لا توجد محادثات سابقة محفوظة بعد.');
+      socket.send(JSON.stringify({ realtimeInput: { text: memoryPrompt } }));
+      contextSentForSocket = socket;
+    }
   } finally {
     connectPromise = null;
   }
