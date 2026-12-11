@@ -26,7 +26,7 @@ button,.mic,.send,.btn{position:relative;z-index:2;pointer-events:auto;touch-act
 body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 .note{color:#a9a2b6;font-size:11px;line-height:1.6;text-align:center;margin:16px 8px 0}
 .hero #laylaAvatarStage{position:absolute;inset:0;width:100%;height:100%;z-index:1;background:radial-gradient(ellipse at 50% 35%,#51445f,#211b2b 75%)}
-.hero #laylaAvatarStage canvas{display:block;width:100%!important;height:100%!important;outline:none;opacity:0!important;pointer-events:none}.hero #laylaAvatarStage .layla-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;z-index:2;animation:laylaFloat 5s ease-in-out infinite;transform-origin:50% 60%}@keyframes laylaFloat{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}.hero .shade{z-index:3}.hero .person{z-index:4}.hero>img{display:none!important}
+.hero #laylaAvatarStage canvas{display:block;width:100%!important;height:100%!important;outline:none;opacity:1!important;pointer-events:none;position:relative;z-index:1}.hero #laylaAvatarStage .layla-photo{display:none!important;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;z-index:2}.hero #laylaAvatarStage.avatar-failed .layla-photo{display:block!important}@keyframes laylaFloat{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}.hero .shade{z-index:3}.hero .person{z-index:4}.hero>img{display:none!important}
 .hero .shade{z-index:2}.hero .person{z-index:3}
 </style></head>
 <body class="text-mode-hidden"><main class="wrap">
@@ -220,6 +220,7 @@ function handleServerMessage(data) {
   }
   if (content.interrupted) stopPlayback();
   if (content.turnComplete) {
+    if (window.laylaAvatar && window.laylaAvatarReady) window.laylaAvatar.setStatus(isListening ? 'listening' : 'thinking');
     if (currentInputText.trim() && !typedPending) addBubble(currentInputText.trim(), 'you');
     if (currentOutputText.trim()) {
       lastReply = currentOutputText.trim();
@@ -441,6 +442,7 @@ async function sendText() {
     currentOutputText = '';
     messageInput.value = '';
     setStatus('ليلى تفكر وتجيبك...');
+    if (window.laylaAvatar && window.laylaAvatarReady) window.laylaAvatar.setStatus('thinking');
     socket.send(JSON.stringify({ realtimeInput: { text: value } }));
   } catch (error) {
     setStatus(error.message || 'تعذر إرسال الرسالة');
@@ -489,61 +491,24 @@ window.addEventListener('beforeunload', function () {
   if (socket) socket.close();
 });
 
-document.addEventListener('click', async function (event) {
-  const button = event.target.closest('button');
-  if (!button) return;
-  if (button.id === 'allowMic') {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    const permissionButton = button;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setStatus('الميكروفون غير متاح في هذا المتصفح. افتح الموقع في Chrome.');
-      return;
-    }
-    permissionButton.disabled = true;
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach(track => track.stop());
-      permissionButton.textContent = '✅ تم السماح باستخدام الميكروفون';
-      setStatus('تم السماح بالميكروفون. اضغط الميكروفون البنفسجي لبدء المحادثة.');
-    } catch (error) {
-      setStatus('تعذر السماح بالميكروفون: ' + (error.message || error.name));
-    } finally { permissionButton.disabled = false; }
-  } else if (button.id === 'mic') {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    if (isListening) { stopMicrophone(); return; }
-    button.disabled = true;
-    try { await startMicrophone(); }
-    catch (error) { setStatus(error.message || 'تعذر تشغيل الميكروفون'); }
-    finally { button.disabled = false; }
-  } else if (button.id === 'send') {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    await sendText();
-  } else if (button.id === 'stop') {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    stopMicrophone();
-    stopPlayback();
-    setStatus('انتهت المحادثة المباشرة مع ليلى');
-  }
-}, true);
 
 setStatus('جاهزة؛ اكتب رسالة أو اضغط الميكروفون لبدء المحادثة المباشرة');
 </script>
 <script type="module">
-import { TalkingAvatar } from "@interviewflowai/talking-avatar";
+import { TalkingAvatar, AVATARS } from "@interviewflowai/talking-avatar";
 (async function initLaylaAvatar() {
   const stage = document.getElementById('laylaAvatarStage');
   if (!stage) return;
   try {
     const avatar = new TalkingAvatar({
       container: stage,
+      avatarUrl: AVATARS.sofia,
+      streamDelayMs: 180,
       onError: function(error) {
         console.error('Layla 3D avatar:', error);
         const status = document.getElementById('status');
-        if (status) status.textContent = 'تعذر تحميل الشخصية ثلاثية الأبعاد؛ تحقق من اتصال الإنترنت ثم أعد تحميل الصفحة.';
+        stage.classList.add('avatar-failed');
+        if (status) status.textContent = 'تعذر تحميل الشخصية ثلاثية الأبعاد؛ تظهر الصورة البديلة حالياً.';
       }
     });
     window.laylaAvatar = avatar;
@@ -554,6 +519,7 @@ import { TalkingAvatar } from "@interviewflowai/talking-avatar";
   } catch (error) {
     console.error('Layla avatar init failed:', error);
     window.laylaAvatarReady = false;
+    stage.classList.add('avatar-failed');
     const status = document.getElementById('status');
     if (status) status.textContent = 'لم يتم تحميل شخصية ليلى ثلاثية الأبعاد: ' + (error.message || error);
   }
