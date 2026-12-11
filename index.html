@@ -8,6 +8,7 @@
 <link rel="apple-touch-icon" href="./icon.svg">
 <title>رفيقتي الإنجليزية – ليلى</title>
 <style>
+.hero .layla-photo{display:block!important;visibility:visible!important;opacity:1!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 25%!important;z-index:1!important}
 :root{--bg:#11101a;--panel:#1d1a2a;--muted:#aaa5bb;--pink:#d98eb6;--purple:#8d78cf;--white:#fff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#342541 0,#171522 42%,#101019 100%);color:var(--white);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
 .wrap{max-width:520px;margin:auto;padding:18px 16px 30px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.brand{font-weight:800;font-size:20px}.sub{color:var(--muted);font-size:12px}.pill{border:1px solid #4b405b;border-radius:30px;padding:7px 11px;color:#e9d9ef;font-size:12px}
@@ -31,7 +32,7 @@ body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 </style></head>
 <body class="text-mode-hidden"><main class="wrap">
 <header class="top"><div><div class="brand">رفيقتي الإنجليزية <span style="color:#dfa4c5">♥</span></div><div class="sub">تعلّم بالمحادثة، خطوة بخطوة</div></div><div class="pill">نسخة تجريبية</div></header>
-<section class="hero"><img class="layla-photo" src="./layla-new.jpg?v=3" alt="ليلى تبتسم وترحب بك"><div class="shade"></div><div class="person"><h1>ليلى <span style="font-size:15px;color:#f0c8df">Layla</span> <span style="font-size:12px;color:#f3c4dc;font-weight:500">بواسطة سعد رشاد اليافعي</span></h1><p>مرحباً! أنا هنا لنتحدث ونتعلم الإنجليزية معاً.</p></div></section>
+<section class="hero"><img class="layla-photo" src="https://mmhh45060-gif.github.io/rafiqati-english/layla-new.jpg" alt="ليلى تبتسم وترحب بك" loading="eager" fetchpriority="high"><div class="shade"></div><div class="person"><h1>ليلى <span style="font-size:15px;color:#f0c8df">Layla</span> <span style="font-size:12px;color:#f3c4dc;font-weight:500">بواسطة سعد رشاد اليافعي</span></h1><p>مرحباً! أنا هنا لنتحدث ونتعلم الإنجليزية معاً.</p></div></section>
 <div class="status"><span class="dot"></span><span id="status">أنا جاهزة لسماعك</span></div>
 <button class="text-toggle" id="toggleText" type="button" aria-expanded="false">💬 عرض المحادثة المكتوبة</button>
 <section class="chat" id="chat"><div class="bubble her"><b>Layla</b><br>Hello! How are you feeling today?<div class="translation">مرحباً! كيف تشعر اليوم؟</div></div></section>
@@ -200,7 +201,7 @@ function playPcm24k(base64) {
   source.connect(audioContext.destination);
   // Keep a small playback cushion so incoming network chunks do not start too close to the speaker clock.
   const now = audioContext.currentTime;
-  const startAt = Math.max(now + 0.12, nextPlayTime);
+  const startAt = Math.max(now + 0.28, nextPlayTime);
   source.start(startAt);
   nextPlayTime = startAt + buffer.duration;
   playbackSources.push(source);
