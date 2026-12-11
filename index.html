@@ -42,6 +42,13 @@ body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 /* Keep the restored smiling portrait visible; override legacy 3D-avatar hiding rules. */
 .hero>img{display:block!important;position:relative;z-index:0;width:100%;height:100%;object-fit:cover;object-position:center 25%}
 .hero .mouth{z-index:2}
+
+/* FINAL FIX: disable the 3D avatar layer completely and show the original Layla portrait. */
+.hero #laylaAvatarStage{display:none!important;visibility:hidden!important;opacity:0!important}
+.hero>img{display:block!important;visibility:visible!important;opacity:1!important;position:absolute!important;inset:0!important;z-index:1!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 25%!important}
+.hero>.mouth{z-index:2!important}
+.hero>.shade{z-index:3!important}
+.hero>.person{z-index:4!important}
 </style></head>
 <body class="text-mode-hidden"><main class="wrap">
 <header class="top"><div><div class="brand">رفيقتي الإنجليزية <span style="color:#dfa4c5">♥</span></div><div class="sub">تعلّم بالمحادثة، خطوة بخطوة</div></div><div class="pill">نسخة تجريبية</div></header>
