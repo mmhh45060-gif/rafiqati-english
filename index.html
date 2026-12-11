@@ -213,6 +213,7 @@ async function connectLive() {
     const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(token);
     await new Promise(function (resolve, reject) {
       const ws = new WebSocket(url);
+      ws.binaryType = 'arraybuffer';
       socket = ws;
       sessionReady = false;
       let settled = false;
@@ -244,11 +245,19 @@ async function connectLive() {
           }
         }));
       };
-      ws.onmessage = function (event) {
+      ws.onmessage = async function (event) {
         try {
           serverMessageCount++;
-          lastServerMessage = typeof event.data === 'string' ? event.data : '[رسالة غير نصية من الخادم]';
-          const data = JSON.parse(event.data);
+          let raw = event.data;
+          if (raw instanceof Blob) raw = await raw.text();
+          else if (raw instanceof ArrayBuffer) raw = new TextDecoder('utf-8').decode(raw);
+          else if (ArrayBuffer.isView(raw)) raw = new TextDecoder('utf-8').decode(raw);
+          if (typeof raw !== 'string') {
+            lastServerMessage = '[نوع رسالة غير مدعوم: ' + Object.prototype.toString.call(raw) + ']';
+            return;
+          }
+          lastServerMessage = raw.slice(0, 1500);
+          const data = JSON.parse(raw);
           if (data.error) {
             lastServerError = typeof data.error === 'string' ? data.error : JSON.stringify(data.error);
             const serverMessage = 'رفض Gemini إعداد الجلسة: ' + lastServerError;
@@ -269,7 +278,9 @@ async function connectLive() {
           }
           handleServerMessage(data);
         } catch (error) {
+          lastServerError = 'تعذر تحليل رسالة الخادم: ' + (error && error.message ? error.message : String(error));
           console.error('Live message error:', error);
+          setStatus(lastServerError);
         }
       };
       ws.onerror = function (event) {
@@ -290,7 +301,10 @@ async function connectLive() {
           clearTimeout(timeout);
           reject(new Error('أُغلق الاتصال قبل اكتمال الإعداد. ' + closeInfo));
         } else if (timedOut) {
-          setStatus('انتهت مهلة تهيئة Gemini. ' + closeInfo);
+          const diagnostics = ' | الرسائل المستلمة: ' + serverMessageCount +
+            (lastServerError ? ' | خطأ التحليل/الخادم: ' + lastServerError.slice(0, 500) : '') +
+            (lastServerMessage ? ' | آخر رسالة: ' + lastServerMessage.slice(0, 700) : ' | لم تصل أي رسالة قابلة للقراءة من الخادم');
+          setStatus('انتهت مهلة تهيئة Gemini. ' + closeInfo + diagnostics);
         } else {
           setStatus('انتهت جلسة ليلى. ' + closeInfo);
         }
