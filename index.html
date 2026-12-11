@@ -216,9 +216,16 @@ async function connectLive() {
       socket = ws;
       sessionReady = false;
       let settled = false;
+      let timedOut = false;
       let lastServerError = '';
       const timeout = setTimeout(function () {
-        if (!settled) { settled = true; try { ws.close(); } catch (_) {} reject(new Error('انتهت مهلة الاتصال؛ حاول مرة أخرى')); }
+        if (!settled) {
+          timedOut = true;
+          settled = true;
+          setStatus('انتهت مهلة انتظار رد Gemini بعد 25 ثانية؛ لم تكتمل تهيئة الجلسة.');
+          reject(new Error('انتهت مهلة الاتصال بـ Gemini؛ لم يصل تأكيد بدء الجلسة.'));
+          try { ws.close(); } catch (_) {}
+        }
       }, 25000);
       ws.onopen = function () {
         ws.send(JSON.stringify({
@@ -272,7 +279,7 @@ async function connectLive() {
           settled = true;
           clearTimeout(timeout);
           reject(new Error('أُغلق الاتصال قبل اكتمال الإعداد. ' + closeInfo));
-        } else {
+        } else if (!timedOut) {
           setStatus('انتهت جلسة ليلى. ' + closeInfo);
         }
       };
