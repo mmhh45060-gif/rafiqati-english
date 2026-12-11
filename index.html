@@ -376,5 +376,47 @@ window.addEventListener('beforeunload', function () {
   stopMicrophone();
   if (socket) socket.close();
 });
+
+document.addEventListener('click', async function (event) {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.id === 'allowMic') {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const permissionButton = button;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setStatus('الميكروفون غير متاح في هذا المتصفح. افتح الموقع في Chrome.');
+      return;
+    }
+    permissionButton.disabled = true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(track => track.stop());
+      permissionButton.textContent = '✅ تم السماح باستخدام الميكروفون';
+      setStatus('تم السماح بالميكروفون. اضغط الميكروفون البنفسجي لبدء المحادثة.');
+    } catch (error) {
+      setStatus('تعذر السماح بالميكروفون: ' + (error.message || error.name));
+    } finally { permissionButton.disabled = false; }
+  } else if (button.id === 'mic') {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (isListening) { stopMicrophone(); return; }
+    button.disabled = true;
+    try { await startMicrophone(); }
+    catch (error) { setStatus(error.message || 'تعذر تشغيل الميكروفون'); }
+    finally { button.disabled = false; }
+  } else if (button.id === 'send') {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    await sendText();
+  } else if (button.id === 'stop') {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    stopMicrophone();
+    stopPlayback();
+    setStatus('انتهت المحادثة المباشرة مع ليلى');
+  }
+}, true);
+
 setStatus('جاهزة؛ اكتب رسالة أو اضغط الميكروفون لبدء المحادثة المباشرة');
 </script></body></html>
