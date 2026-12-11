@@ -169,17 +169,16 @@ function playPcm24k(base64) {
   }
   const source = audioContext.createBufferSource();
   source.buffer = buffer;
-  if (window.laylaAvatar && window.laylaAvatarReady) {
-    if (!window.laylaAvatarAudioDestination) {
-      window.laylaAvatarAudioDestination = audioContext.createMediaStreamDestination();
-      window.laylaAvatar.attachStream(window.laylaAvatarAudioDestination.stream).catch(function(err) {
-        console.error('Layla avatar audio attach failed:', err);
-        setStatus('الشخصية جاهزة لكن تعذر ربط الصوت بها: ' + (err.message || err));
-      });
-    }
+  if (window.laylaAvatar && window.laylaAvatarReady &&
+      window.laylaAvatarStreamAttached && window.laylaAvatarAudioDestination) {
+    // The avatar owns playback and analyzes this exact stream for lip-sync.
     source.connect(window.laylaAvatarAudioDestination);
   } else {
+    // Keep Gemini audio audible if the avatar audio bridge is not ready.
     source.connect(audioContext.destination);
+    if (window.laylaAvatar && window.laylaAvatarReady) {
+      console.warn('Layla avatar audio bridge is not attached yet; using speaker fallback.');
+    }
   }
   const startAt = Math.max(audioContext.currentTime + 0.03, nextPlayTime);
   source.start(startAt);
@@ -369,9 +368,25 @@ async function prepareAvatarAudio() {
   if (!window.laylaAvatarAudioDestination) {
     window.laylaAvatarAudioDestination = audioContext.createMediaStreamDestination();
   }
+  // Share one attachment operation so mic/text clicks cannot race each other.
   if (!window.laylaAvatarStreamAttached) {
-    await window.laylaAvatar.attachStream(window.laylaAvatarAudioDestination.stream);
-    window.laylaAvatarStreamAttached = true;
+    if (!window.laylaAvatarAttachPromise) {
+      window.laylaAvatarAttachPromise = window.laylaAvatar.attachStream(
+        window.laylaAvatarAudioDestination.stream
+      ).catch(function (error) {
+        window.laylaAvatarAttachPromise = null;
+        console.error('Layla avatar audio attach failed:', error);
+        throw error;
+      });
+    }
+    try {
+      await window.laylaAvatarAttachPromise;
+      window.laylaAvatarStreamAttached = true;
+      setStatus('تم ربط صوت ليلى بالشخصية؛ يمكنك بدء المحادثة الآن.');
+    } catch (error) {
+      setStatus('تعذر ربط الصوت بالشخصية المتحركة: ' + (error.message || error));
+      throw error;
+    }
   }
 }
 async function startMicrophone() {
