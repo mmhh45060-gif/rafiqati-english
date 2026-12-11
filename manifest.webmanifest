@@ -1,4 +1,6 @@
+
 {
+  "id": "./",
   "name": "رفيقتي الإنجليزية – ليلى",
   "short_name": "ليلى",
   "description": "تعلم الإنجليزية بالمحادثة الصوتية والكتابية مع ليلى",
@@ -8,7 +10,7 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#11101a",
+  "background_color": "#11101A",
   "theme_color": "#171426",
   "icons": [
     {
