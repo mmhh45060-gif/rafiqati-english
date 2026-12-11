@@ -388,7 +388,7 @@ async function connectLive() {
     connectPromise = null;
   }
 }
-async function prepareAvatarAudio() {
+async async function prepareAvatarAudio() {
   // Use the browser's native audio output directly; the custom portrait does not need a 3D audio renderer.
   if (!audioContext) {
     audioContext = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
