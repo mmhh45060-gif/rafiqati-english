@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'layla-pwa-v10';
+const CACHE_NAME = 'layla-pwa-v11';
 
 const APP_SHELL = [
   './',
