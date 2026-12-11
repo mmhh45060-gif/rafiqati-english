@@ -247,7 +247,15 @@ async function connectLive() {
           const data = JSON.parse(event.data);
           if (data.error) {
             lastServerError = typeof data.error === 'string' ? data.error : JSON.stringify(data.error);
-            setStatus('خطأ Gemini: ' + lastServerError);
+            const serverMessage = 'رفض Gemini إعداد الجلسة: ' + lastServerError;
+            setStatus(serverMessage);
+            if (!settled) {
+              settled = true;
+              clearTimeout(timeout);
+              reject(new Error(serverMessage));
+            }
+            try { ws.close(); } catch (_) {}
+            return;
           }
           if (data.setupComplete && !settled) {
             settled = true;
