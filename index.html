@@ -277,7 +277,9 @@ async function connectLive() {
           settled = true;
           clearTimeout(timeout);
           reject(new Error('أُغلق الاتصال قبل اكتمال الإعداد. ' + closeInfo));
-        } else if (!timedOut) {
+        } else if (timedOut) {
+          setStatus('انتهت مهلة تهيئة Gemini. ' + closeInfo);
+        } else {
           setStatus('انتهت جلسة ليلى. ' + closeInfo);
         }
       };
