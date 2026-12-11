@@ -219,12 +219,14 @@ async function connectLive() {
       let timedOut = false;
       let opened = false;
       let lastServerError = '';
+      let lastServerMessage = '';
+      let serverMessageCount = 0;
       const timeout = setTimeout(function () {
         if (!settled) {
           timedOut = true;
           settled = true;
           const stageMessage = opened
-            ? 'اتصل المتصفح بخادم Gemini، لكن الخادم لم يؤكد إعداد الجلسة خلال 25 ثانية.'
+            ? 'انتهت مهلة إعداد Gemini. الرسائل الواردة: ' + serverMessageCount + (lastServerMessage ? ' | آخر رد: ' + lastServerMessage.slice(0, 700) : ' | لم تصل أي رسالة من الخادم بعد فتح الاتصال.')
             : 'المتصفح لم يُكمل فتح اتصال WebSocket مع Gemini خلال 25 ثانية؛ لم يتم إرسال إعداد الجلسة بعد.';
           setStatus(stageMessage);
           reject(new Error(stageMessage));
@@ -244,6 +246,8 @@ async function connectLive() {
       };
       ws.onmessage = function (event) {
         try {
+          serverMessageCount++;
+          lastServerMessage = typeof event.data === 'string' ? event.data : '[رسالة غير نصية من الخادم]';
           const data = JSON.parse(event.data);
           if (data.error) {
             lastServerError = typeof data.error === 'string' ? data.error : JSON.stringify(data.error);
