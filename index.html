@@ -220,7 +220,7 @@ function handleServerMessage(data) {
   }
   if (content.interrupted) stopPlayback();
   if (content.turnComplete) {
-    if (window.laylaAvatar && window.laylaAvatarReady) window.laylaAvatar.setStatus(isListening ? 'listening' : 'thinking');
+    if (window.laylaAvatar && window.laylaAvatarReady) window.laylaAvatar.setStatus('listening');
     if (currentInputText.trim() && !typedPending) addBubble(currentInputText.trim(), 'you');
     if (currentOutputText.trim()) {
       lastReply = currentOutputText.trim();
