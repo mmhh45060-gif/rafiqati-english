@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "mkdir -p www && cp index.html manifest.webmanifest sw.js icon.svg 'icon-192(1).png' 'icon-512(1).png' layla-new.jpg layla-expressions-spritesheet.png www/ && npx cap sync android"
+    "build": "mkdir -p www && cp index.html manifest.webmanifest sw.js icon.svg 'icon-192(1).png' 'icon-512(1).png' layla-new.jpg layla-expressions-spritesheet.png www/"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
