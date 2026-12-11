@@ -430,6 +430,12 @@ async function prepareAvatarAudio() {
   }
 }
 async function startMicrophone() {
+  // In the Android app, start the foreground notification service while the app is visible.
+  // The browser/PWA version safely skips this native-only step.
+  const nativeBackground = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LaylaBackground;
+  if (nativeBackground && nativeBackground.startService) {
+    await nativeBackground.startService();
+  }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     throw new Error('المتصفح لا يدعم الميكروفون؛ افتح الرابط عبر HTTPS أو استخدم الكتابة');
   }
@@ -455,6 +461,8 @@ async function startMicrophone() {
   setStatus('أستمع إليك... تحدث بالإنجليزية أو العربية');
 }
 function stopMicrophone() {
+  const nativeBackground = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LaylaBackground;
+  if (nativeBackground && nativeBackground.stopService) nativeBackground.stopService().catch(function (error) { console.warn('Layla foreground service stop failed:', error); });
   if (micProcessor) { try { micProcessor.disconnect(); } catch (_) {} micProcessor.onaudioprocess = null; micProcessor = null; }
   if (micSource) { try { micSource.disconnect(); } catch (_) {} micSource = null; }
   if (micStream) { micStream.getTracks().forEach(function (track) { track.stop(); }); micStream = null; }
