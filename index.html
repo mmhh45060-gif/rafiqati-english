@@ -444,7 +444,7 @@ async function startMicrophone() {
     await prepareAvatarAudio();
     await connectLive();
     micSource = audioContext.createMediaStreamSource(micStream);
-    micProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+    micProcessor = audioContext.createScriptProcessor(2048, 1, 1);
     micProcessor.onaudioprocess = function (event) {
       const input = event.inputBuffer.getChannelData(0);
       sendAudioChunk(new Float32Array(input));
@@ -555,7 +555,7 @@ import { TalkingAvatar, AVATARS } from "@interviewflowai/talking-avatar";
     const avatar = new TalkingAvatar({
       container: stage,
       avatarUrl: AVATARS.sofia,
-      streamDelayMs: 180,
+      streamDelayMs: 120,
       onError: function(error) {
         console.error('Layla 3D avatar:', error);
         const status = document.getElementById('status');
