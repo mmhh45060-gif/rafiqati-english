@@ -216,6 +216,7 @@ async function connectLive() {
       socket = ws;
       sessionReady = false;
       let settled = false;
+      let lastServerError = '';
       const timeout = setTimeout(function () {
         if (!settled) { settled = true; try { ws.close(); } catch (_) {} reject(new Error('انتهت مهلة الاتصال؛ حاول مرة أخرى')); }
       }, 25000);
@@ -240,6 +241,10 @@ async function connectLive() {
       ws.onmessage = function (event) {
         try {
           const data = JSON.parse(event.data);
+          if (data.error) {
+            lastServerError = typeof data.error === 'string' ? data.error : JSON.stringify(data.error);
+            setStatus('خطأ Gemini: ' + lastServerError);
+          }
           if (data.setupComplete && !settled) {
             settled = true;
             clearTimeout(timeout);
@@ -262,7 +267,7 @@ async function connectLive() {
       ws.onclose = function (event) {
         sessionReady = false;
         if (socket === ws) socket = null;
-        const closeInfo = 'رمز الإغلاق: ' + event.code + (event.reason ? ' — ' + event.reason : ' — لم يرسل الخادم سبباً');
+        const closeInfo = 'رمز الإغلاق: ' + event.code + (event.reason ? ' — ' + event.reason : ' — لم يرسل الخادم سبباً') + (lastServerError ? ' | آخر خطأ من Gemini: ' + lastServerError : ' | لم تصل رسالة خطأ من Gemini');
         if (!settled) {
           settled = true;
           clearTimeout(timeout);
