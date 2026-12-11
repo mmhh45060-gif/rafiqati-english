@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#171426">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/","@interviewflowai/talking-avatar":"https://cdn.jsdelivr.net/npm/@interviewflowai/talking-avatar@0.3.1/dist/index.js"}}</script>
 <title>رفيقتي الإنجليزية – ليلى</title>
 <style>
@@ -33,7 +36,8 @@ body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 <header class="top"><div><div class="brand">رفيقتي الإنجليزية <span style="color:#dfa4c5">♥</span></div><div class="sub">تعلّم بالمحادثة، خطوة بخطوة</div></div><div class="pill">نسخة تجريبية</div></header>
 <section class="hero"><div id="laylaAvatarStage" aria-label="صورة ليلى"><img class="layla-photo" src="./layla-new.jpg?v=2" alt="ليلى تبتسم وترحب بك"></div><div class="shade"></div><div class="person"><h1>ليلى <span style="font-size:15px;color:#f0c8df">Layla</span> <span style="font-size:12px;color:#f3c4dc;font-weight:500">بواسطة سعد رشاد اليافعي</span></h1><p>مرحباً! أنا هنا لنتحدث ونتعلم الإنجليزية معاً.</p></div></section>
 <div class="status"><span class="dot"></span><span id="status">أنا جاهزة لسماعك</span></div>
-<button class="text-toggle" id="toggleText" type="button" aria-expanded="false">💬 عرض المحادثة المكتوبة</button>\n<section class="chat" id="chat"><div class="bubble her"><b>Layla</b><br>Hello! How are you feeling today?<div class="translation">مرحباً! كيف تشعر اليوم؟</div></div></section>
+<button class="text-toggle" id="toggleText" type="button" aria-expanded="false">💬 عرض المحادثة المكتوبة</button>
+<section class="chat" id="chat"><div class="bubble her"><b>Layla</b><br>Hello! How are you feeling today?<div class="translation">مرحباً! كيف تشعر اليوم؟</div></div></section>
 <button class="permission-btn" id="allowMic" type="button">🔓 السماح باستخدام الميكروفون</button>
 <button class="mic" id="mic" aria-label="ابدأ المحادثة المباشرة">🎙</button><div class="label" id="miclabel">بعد السماح بالميكروفون اضغط هنا لبدء محادثة مباشرة مع ليلى</div>
 <div class="inputrow"><input id="message" placeholder="أو اكتب رسالتك هنا..." autocomplete="off"><button class="send" id="send">إرسال</button></div>
@@ -524,4 +528,13 @@ import { TalkingAvatar, AVATARS } from "@interviewflowai/talking-avatar";
     if (status) status.textContent = 'لم يتم تحميل شخصية ليلى ثلاثية الأبعاد: ' + (error.message || error);
   }
 })();
-</script></body></html>
+</script><script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function (error) {
+      console.warn('Service worker registration failed:', error);
+    });
+  });
+}
+</script>
+</body></html>
