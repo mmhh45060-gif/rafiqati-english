@@ -49,7 +49,7 @@
 
   const tools = document.createElement("div");
   tools.id = "laylaOwnerTools";
-  tools.innerHTML = `<button id="laylaChangePassword">تغيير كلمة المرور</button><button id="laylaSignOut">تسجيل الخروج</button>`;
+  tools.innerHTML = `<button id="laylaChangePassword">تغيير كلمة المرور مباشرة</button><button id="laylaSignOut">تسجيل الخروج</button>`;
   document.body.appendChild(tools);
 
   const msg = (s) => { document.getElementById("laylaAuthMsg").textContent = s; };
@@ -114,7 +114,7 @@
       applyOwnerLock(false);
       return alert("تعذر التحقق من حساب المالك. سجّل الدخول مجدداً.");
     }
-    const next = prompt("أدخل كلمة المرور الجديدة (8 أحرف على الأقل):");
+    const next = prompt("أدخل كلمة المرور الجديدة مباشرة (8 أحرف على الأقل):");
     if (next === null) return;
     if (next.length < 8) return alert("كلمة المرور يجب ألا تقل عن 8 أحرف.");
     const { error } = await authClient.auth.updateUser({ password: next });
