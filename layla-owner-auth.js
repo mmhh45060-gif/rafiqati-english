@@ -95,11 +95,30 @@
   });
 
   document.getElementById("laylaChangePassword").addEventListener("click", async () => {
+    const { data: sessionData, error: sessionError } = await authClient.auth.getSession();
+    const session = sessionData && sessionData.session;
+    if (sessionError || !session || !session.access_token) {
+      gate.style.display = "flex";
+      tools.style.display = "none";
+      window.laylaOwnerAuthenticated = false;
+      applyOwnerLock(false);
+      return alert("انتهت جلسة الدخول. سجّل الدخول بحساب المالك أولاً، ثم غيّر كلمة المرور مباشرة دون رمز بريد.");
+    }
+    const { data: userData, error: userError } = await authClient.auth.getUser(session.access_token);
+    const verifiedEmail = userData && userData.user && (userData.user.email || "").toLowerCase();
+    if (userError || verifiedEmail !== OWNER_EMAIL) {
+      await authClient.auth.signOut();
+      gate.style.display = "flex";
+      tools.style.display = "none";
+      window.laylaOwnerAuthenticated = false;
+      applyOwnerLock(false);
+      return alert("تعذر التحقق من حساب المالك. سجّل الدخول مجدداً.");
+    }
     const next = prompt("أدخل كلمة المرور الجديدة (8 أحرف على الأقل):");
     if (next === null) return;
     if (next.length < 8) return alert("كلمة المرور يجب ألا تقل عن 8 أحرف.");
     const { error } = await authClient.auth.updateUser({ password: next });
-    alert(error ? "تعذر تغيير كلمة المرور: " + error.message : "تم تغيير كلمة المرور بنجاح.");
+    alert(error ? "تعذر تغيير كلمة المرور: " + error.message : "تم تغيير كلمة المرور بنجاح دون إرسال رمز إلى البريد.");
   });
 
   document.getElementById("laylaSignOut").addEventListener("click", async () => {
