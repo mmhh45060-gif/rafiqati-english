@@ -1,9 +1,0 @@
-{
-  "appId": "com.rafiqati.english",
-  "appName": "رفيقتي الإنجليزية - ليلى",
-  "webDir": "www",
-  "android": {
-    "allowMixedContent": false,
-    "backgroundColor": "#11101A"
-  }
-}

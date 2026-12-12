@@ -94,7 +94,7 @@ let currentInputText = '';
 let currentOutputText = '';
 let typedPending = false;
 let lastReply = 'Hello! How are you feeling today?';
-let playbackSources = [];
+let playbackSources = [];\nlet playbackTimers = [];
 let nextPlayTime = 0;
 let learningHistory = [];
 let contextSentForSocket = null;
@@ -217,22 +217,27 @@ function playPcm24k(base64) {
   for (let i = 0; i < samples.length; i++) energy += samples[i] * samples[i];
   const level = Math.sqrt(energy / samples.length);
   const mouth = document.getElementById('laylaMouth');
-  if (mouth) {
-    const opening = Math.min(1, Math.max(.08, level * 13));
-    mouth.style.setProperty('--mouth-open', String(opening));
-    mouth.style.opacity = level > .012 ? String(Math.min(.92, .25 + level * 8)) : '0';
-  }
+  const opening = Math.min(1, Math.max(.16, level * 15));
   const source = audioContext.createBufferSource();
   source.buffer = buffer;
   source.connect(audioContext.destination);
   // Keep a small playback cushion so incoming network chunks do not start too close to the speaker clock.
   const now = audioContext.currentTime;
-  const startAt = Math.max(now + 0.06, nextPlayTime);
+  // A short jitter buffer smooths small network delivery variations.
+  const startAt = Math.max(now + 0.22, nextPlayTime);
   source.start(startAt);
   nextPlayTime = startAt + buffer.duration;
   playbackSources.push(source);
   const hero = document.querySelector('.hero');
-  if (hero) hero.classList.add('speaking');
+  const delayMs = Math.max(0, (startAt - now) * 1000);
+  const mouthTimer = setTimeout(function () {
+    if (hero) hero.classList.add('speaking');
+    if (mouth) {
+      mouth.style.setProperty('--mouth-open', String(opening));
+      mouth.style.opacity = level > .008 ? String(Math.min(.95, .35 + level * 9)) : '.12';
+    }
+  }, delayMs);
+  playbackTimers.push(mouthTimer);
   source.onended = function () {
     playbackSources = playbackSources.filter(function (x) { return x !== source; });
     if (!playbackSources.length) {
