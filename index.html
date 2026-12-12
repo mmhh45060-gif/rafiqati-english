@@ -81,6 +81,8 @@ body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 88%,100%{background-position:100% 100%}
 }
 .hero .shade{z-index:1}.hero .person{z-index:2}
+/* Ensure the approved portrait is visible above the old hidden-image rule. */
+.hero>img.layla-photo{display:block!important;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 24%;z-index:0}
 </style></head>
 <body class="text-mode-hidden"><main class="wrap">
 <header class="top"><div><div class="brand">رفيقتي الإنجليزية <span style="color:#dfa4c5">♥</span></div><div class="sub">تعلّم بالمحادثة، خطوة بخطوة</div></div><div class="pill">نسخة تجريبية</div></header>
