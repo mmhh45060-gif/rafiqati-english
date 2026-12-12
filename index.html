@@ -84,9 +84,44 @@ body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 .hero .shade{z-index:1}.hero .person{z-index:2}
 /* Ensure the approved portrait is visible above the old hidden-image rule. */
 .hero>img.layla-photo{display:block!important;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 24%;z-index:0}
+
+/* نافذة بصمة صوت المالك - اختيارية ولا تظهر تلقائياً */
+.voice-print-open{display:block;width:100%;margin:10px 0 14px;padding:13px;border:1px solid #8d78cf;border-radius:14px;background:#282238;color:#f4eafa;font-weight:700;font-size:14px}
+.voice-modal{position:fixed;inset:0;z-index:1000;background:#090811dd;display:none;align-items:center;justify-content:center;padding:14px}
+.voice-modal.open{display:flex}
+.voice-card{width:100%;max-width:520px;max-height:90vh;overflow:auto;background:#211d2e;border:1px solid #59496d;border-radius:20px;padding:17px;box-shadow:0 20px 70px #000b}
+.voice-card h2{margin:0 0 8px;font-size:19px}
+.voice-card p{color:#c5bdd0;font-size:12px;line-height:1.7}
+.voice-sample{border:1px solid #484054;border-radius:12px;padding:10px;margin:9px 0;background:#292436}
+.voice-sample strong{display:block;font-size:13px;margin-bottom:5px}
+.voice-sample small{display:block;color:#c5bdd0;direction:ltr;text-align:left;margin:5px 0}
+.voice-sample button{border:0;border-radius:9px;padding:8px 12px;background:#8069bb;color:white;font-weight:700}
+.voice-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.voice-tools button{flex:1}
+.voice-danger{background:#713c50!important}
+.voice-close{background:#393347!important}
+.voice-switch{display:flex;align-items:center;gap:9px;margin:12px 0;color:#fff;font-size:13px}
+.voice-switch input{width:auto;margin:0}
+
 </style></head>
 <body class="text-mode-hidden"><main class="wrap">
 <header class="top"><div><div class="brand">رفيقتي الإنجليزية <span style="color:#dfa4c5">♥</span></div><div class="sub">تعلّم بالمحادثة، خطوة بخطوة</div></div><div class="pill">نسخة تجريبية</div></header>
+
+<button type="button" class="voice-print-open" id="openVoicePrint">🎙 بصمة صوتي وإعدادات التعرف</button>
+<div class="voice-modal" id="voicePrintModal" role="dialog" aria-modal="true" aria-labelledby="voicePrintTitle">
+ <div class="voice-card">
+  <h2 id="voicePrintTitle">🎙 بصمة صوتي</h2>
+  <p>سجّل عينات من صوتك بالعربية والإنجليزية واحفظها على هذا الجهاز. هذه نسخة تجريبية لحفظ العينات فقط؛ لا تؤكد هوية المتحدث ولا تمنح صلاحيات المالك اعتماداً على الصوت.</p>
+  <label class="voice-switch"><input type="checkbox" id="voiceSamplesEnabled"> تفعيل حفظ عينات صوتي على هذا الجهاز</label>
+  <div id="voiceSamplesList"></div>
+  <div class="voice-tools">
+   <button type="button" class="voice-danger" id="deleteVoiceSamples">حذف جميع العينات</button>
+   <button type="button" class="voice-close" id="closeVoicePrint">إغلاق</button>
+  </div>
+  <div class="status" id="voicePrintStatus">افتح النافذة عند الحاجة؛ لن تظهر تلقائياً بعد تسجيل الدخول.</div>
+ </div>
+</div>
+
 <section class="hero"><img class="layla-photo" src="./layla-approved.webp?v=1" alt="ليلى" fetchpriority="high"><div class="shade"></div><div class="person"><h1>ليلى <span style="font-size:15px;color:#f0c8df">Layla</span> <span style="font-size:12px;color:#f3c4dc;font-weight:500">بواسطة سعد رشاد اليافعي</span></h1><p>مرحباً! أنا هنا لنتحدث ونتعلم الإنجليزية معاً.</p></div></section>
 <div class="status"><span class="dot"></span><span id="status">أنا جاهزة لسماعك</span></div>
 <button class="text-toggle" id="toggleText" type="button" aria-expanded="false">💬 عرض المحادثة المكتوبة</button>
@@ -593,6 +628,75 @@ window.addEventListener('beforeunload', function () {
   if (socket) socket.close();
 });
 
+
+
+/* إعدادات بصمة الصوت التجريبية: تخزين عينات المستخدم محلياً فقط */
+(function setupVoiceSamples(){
+ const modal=document.getElementById('voicePrintModal');
+ const openBtn=document.getElementById('openVoicePrint');
+ const closeBtn=document.getElementById('closeVoicePrint');
+ const list=document.getElementById('voiceSamplesList');
+ const enabled=document.getElementById('voiceSamplesEnabled');
+ const status=document.getElementById('voicePrintStatus');
+ const deleteBtn=document.getElementById('deleteVoiceSamples');
+ if(!modal||!openBtn)return;
+ const phrases=[
+  'أنا سعد رشاد اليافعي، وهذا صوتي للتعريف ببصمتي الصوتية.',
+  'أريد من ليلى أن تتعرف على صوتي عندما أتحدث معها.',
+  'مرحباً ليلى، كيف حالك اليوم؟',
+  'أنا صاحب التطبيق والمسؤول عن إدارته.',
+  'Hello Layla, my name is Saad.',
+  'I am the owner of this application.',
+  'I want you to recognize my voice.',
+  "Let's practice English together."
+ ];
+ let dbPromise=null,recorder=null,chunks=[],activeIndex=-1;
+ function say(t){status.textContent=t;}
+ function open(){modal.classList.add('open');render();}
+ function close(){if(recorder&&recorder.state==='recording')recorder.stop();modal.classList.remove('open');}
+ function db(){if(dbPromise)return dbPromise;dbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open('laylaVoiceSamples',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('samples'))req.result.createObjectStore('samples');};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});return dbPromise;}
+ async function getAll(){const d=await db();return new Promise((resolve,reject)=>{const r=d.transaction('samples','readonly').objectStore('samples').getAllKeys();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}
+ async function has(i){const d=await db();return new Promise((resolve,reject)=>{const r=d.transaction('samples','readonly').objectStore('samples').get(i);r.onsuccess=()=>resolve(!!r.result);r.onerror=()=>reject(r.error);});}
+ async function save(i,blob){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('samples','readwrite');tx.objectStore('samples').put(blob,String(i));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
+ async function removeAll(){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('samples','readwrite');tx.objectStore('samples').clear();tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
+ async function render(){
+  enabled.checked=localStorage.getItem('laylaVoiceSamplesEnabled')==='true';
+  list.innerHTML='';
+  for(let i=0;i<phrases.length;i++){
+   const saved=await has(String(i));
+   const item=document.createElement('div');item.className='voice-sample';
+   const title=document.createElement('strong');title.textContent=(i<4?'العربية ':'English ')+(i+1);
+   const phrase=document.createElement('div');phrase.textContent=phrases[i];
+   const sample=document.createElement('small');sample.textContent=saved?'✓ عينة محفوظة على هذا الجهاز':'لم تُسجل بعد';
+   const button=document.createElement('button');button.type='button';button.textContent='🎙 تسجيل هذه العبارة';
+   button.addEventListener('click',()=>record(i,button));
+   item.append(title,phrase,sample,button);list.appendChild(item);
+  }
+ }
+ async function record(i,button){
+  if(!enabled.checked){say('فعّل خيار حفظ العينات أولاً.');return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){say('التسجيل غير مدعوم في هذا المتصفح. افتح التطبيق عبر HTTPS في Chrome.');return;}
+  if(recorder&&recorder.state==='recording'){say('أوقف التسجيل الحالي أولاً.');return;}
+  try{
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   chunks=[];recorder=new MediaRecorder(stream);activeIndex=i;
+   recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+   recorder.onstop=async()=>{
+    stream.getTracks().forEach(t=>t.stop());
+    try{const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});await save(String(i),blob);say('تم حفظ العينة '+(i+1)+' على هذا الجهاز.');await render();}
+    catch(e){say('تعذر حفظ التسجيل: '+e.message);}
+   };
+   recorder.start();button.textContent='⏹ إيقاف وحفظ التسجيل';say('تحدث الآن بوضوح، ثم اضغط الزر نفسه لإيقاف التسجيل وحفظه.');
+   button.onclick=()=>{if(recorder&&recorder.state==='recording'){recorder.stop();button.onclick=null;}};
+  }catch(e){say('تعذر استخدام الميكروفون: '+(e.message||e.name));}
+ }
+ openBtn.addEventListener('click',open);
+ closeBtn.addEventListener('click',close);
+ modal.addEventListener('click',e=>{if(e.target===modal)close();});
+ enabled.addEventListener('change',()=>{localStorage.setItem('laylaVoiceSamplesEnabled',String(enabled.checked));say(enabled.checked?'تم تفعيل حفظ العينات على هذا الجهاز.':'تم إيقاف حفظ العينات.');});
+ deleteBtn.addEventListener('click',async()=>{if(!confirm('هل تريد حذف جميع عينات صوتك المحفوظة من هذا الجهاز؟'))return;try{await removeAll();say('تم حذف جميع العينات من هذا الجهاز.');await render();}catch(e){say('تعذر الحذف: '+e.message);}});
+ render().catch(e=>say('تعذر فتح مخزن العينات: '+e.message));
+})();
 
 setStatus('جاهزة؛ اكتب رسالة أو اضغط الميكروفون لبدء المحادثة المباشرة');
 </script>
