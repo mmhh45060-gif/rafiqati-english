@@ -1,10 +1,11 @@
 import { GoogleGenAI } from "npm:@google/genai@1.30.0";
-import { createClient } from "npm:@supabase/supabase-js@2";
 
+const ALLOWED_ORIGIN = "https://mmhh45060-gif.github.io";
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+  "Access-Control-Allow-Headers": "apikey, x-client-info, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
 };
 
 function json(data: unknown, status = 200) {
@@ -15,40 +16,14 @@ function json(data: unknown, status = 200) {
 }
 
 Deno.serve(async (req) => {
+  const origin = req.headers.get("Origin") || "";
+  if (origin !== ALLOWED_ORIGIN) return json({ error: "هذا التطبيق متاح من الموقع الرسمي فقط." }, 403);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
-    // The browser must send the signed-in owner's real Supabase access token.
-    const authorization = req.headers.get("Authorization") || "";
-    const match = authorization.match(/^Bearer\s+(.+)$/i);
-    if (!match) return json({ error: "يجب تسجيل الدخول أولاً." }, 401);
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const supabaseKey =
-      Deno.env.get("SUPABASE_ANON_KEY") ||
-      Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
-    if (!supabaseUrl || !supabaseKey) {
-      throw new Error("Supabase URL or publishable/anon key is missing in function secrets");
-    }
-
-    const supabase = createClient(supabaseUrl, supabaseKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { data, error } = await supabase.auth.getUser(match[1]);
-    if (error || !data.user) {
-      return json({ error: "جلسة الدخول غير صالحة. سجل الدخول مجدداً." }, 401);
-    }
-
-    // Add OWNER_EMAIL to the Edge Function secrets using the exact owner login email.
-    const ownerEmail = (Deno.env.get("OWNER_EMAIL") || "").trim().toLowerCase();
-    if (!ownerEmail) throw new Error("OWNER_EMAIL is missing in Supabase Edge Function secrets");
-
-    const signedInEmail = (data.user.email || "").trim().toLowerCase();
-    if (signedInEmail !== ownerEmail) {
-      return json({ error: "هذا التطبيق مخصص لحساب المالك فقط." }, 403);
-    }
-
+    // Public app mode: no email/password login. The browser receives a short-lived,
+    // single-use Gemini token. Keep the Gemini API key only in Supabase secrets.
     const geminiKey =
       Deno.env.get("gemini_api_key") ||
       Deno.env.get("GEMINI_API_KEY");
@@ -62,8 +37,8 @@ Deno.serve(async (req) => {
     const token = await ai.authTokens.create({
       config: {
         uses: 1,
-        expireTime: new Date(now + 30 * 60 * 1000).toISOString(),
-        newSessionExpireTime: new Date(now + 5 * 60 * 1000).toISOString(),
+        expireTime: new Date(now + 10 * 60 * 1000).toISOString(),
+        newSessionExpireTime: new Date(now + 3 * 60 * 1000).toISOString(),
       },
     });
     if (!token.name) throw new Error("Gemini did not return a token");
