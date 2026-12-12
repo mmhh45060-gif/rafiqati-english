@@ -45,7 +45,7 @@ body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 
 
 /* Layla: one fixed portrait; only eyelids and mouth move. */
-.hero .layla-sprite{position:absolute;inset:0;width:100%;height:100%;z-index:0;background-image:url('./layla-new.jpg?v=29');background-repeat:no-repeat;background-size:cover;background-position:center 25%;transform:none!important;animation:none!important}
+.hero .layla-sprite{position:absolute;inset:0;width:100%;height:100%;z-index:0;background-image:url('./layla-new.jpg?v=30');background-repeat:no-repeat;background-size:cover;background-position:center 25%;transform:none!important;animation:none!important}
 .hero .layla-eye{position:absolute;top:21.8%;width:12%;height:5.2%;z-index:2;pointer-events:none;background:linear-gradient(180deg,#e8a995 0%,#f6c2aa 58%,#e8a995 100%);border-radius:0 0 48% 48%;transform:scaleY(0);transform-origin:top center;animation:laylaBlink 4.6s infinite}
 .hero .layla-eye-left{left:44.5%;animation-delay:.12s}
 .hero .layla-eye-right{left:62%;animation-delay:.12s}
@@ -54,6 +54,13 @@ body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 .hero.speaking .layla-sprite .mouth{animation:mouthPulse .13s ease-in-out infinite alternate}
 @keyframes mouthPulse{from{filter:brightness(.95)}to{filter:brightness(1.12)}}
 .hero .shade{z-index:1}.hero .person{z-index:4}
+
+
+/* ضبط طبقات تعابير ليلى وفق مواضع الوجه في الصورة المنشورة. */
+.hero .layla-sprite .layla-eye{top:29.5%;height:5.2%;width:12%}
+.hero .layla-sprite .layla-eye-left{left:37.5%}
+.hero .layla-sprite .layla-eye-right{left:62%}
+.hero .layla-sprite .mouth{left:54%;top:49.5%;width:14%;height:6%}
 
 </style></head>
 <body class="text-mode-hidden"><main class="wrap">
