@@ -220,6 +220,8 @@ function sendAudioChunk(floatSamples) {
   }));
 }
 function stopPlayback() {
+  playbackTimers.forEach(function (timer) { clearTimeout(timer); });
+  playbackTimers = [];
   playbackSources.forEach(function (source) { try { source.stop(); } catch (_) {} });
   playbackSources = [];
   const hero = document.querySelector('.hero');
@@ -253,7 +255,7 @@ function playPcm24k(base64) {
   // Keep a small playback cushion so incoming network chunks do not start too close to the speaker clock.
   const now = audioContext.currentTime;
   // A short jitter buffer smooths small network delivery variations.
-  const startAt = Math.max(now + 0.22, nextPlayTime);
+  const startAt = Math.max(now + 0.12, nextPlayTime);
   source.start(startAt);
   nextPlayTime = startAt + buffer.duration;
   playbackSources.push(source);
@@ -294,12 +296,13 @@ function handleServerMessage(data) {
   if (content.outputTranscription && content.outputTranscription.text) {
     currentOutputText += content.outputTranscription.text;
   }
+  // Handle barge-in first, so audio from the interrupted turn is never queued again.
+  if (content.interrupted) stopPlayback();
   if (content.modelTurn && content.modelTurn.parts) {
     content.modelTurn.parts.forEach(function (part) {
       if (part.inlineData && part.inlineData.data) playPcm24k(part.inlineData.data);
     });
   }
-  if (content.interrupted) stopPlayback();
   if (content.turnComplete) {
     if (currentInputText.trim() && !typedPending) addBubble(currentInputText.trim(), 'you');
     if (currentOutputText.trim()) {
