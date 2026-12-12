@@ -59,7 +59,7 @@
   finally{checking=false;}
  }
  function observe(chunk,sampleRate){
-  if(!localStorage.getItem('laylaVoiceSamplesEnabled'))return;
+  if(localStorage.getItem('laylaVoiceSamplesEnabled')!=='true')return;
   const copy=new Float32Array(chunk);pending.push(copy);pendingLength+=copy.length;
   if(pendingLength>=sampleRate*5&&!checking&&Date.now()-lastCheck>12000){
    const joined=new Float32Array(pendingLength);let off=0;pending.forEach(a=>{joined.set(a,off);off+=a.length;});
