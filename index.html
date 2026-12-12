@@ -66,10 +66,25 @@ body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 .hero{background:radial-gradient(ellipse at 50% 25%,#51445f 0%,#30263d 48%,#171321 100%)}
 .hero .layla-sprite,.hero #laylaAvatarStage,.hero>img{display:none!important}
 .hero .shade{background:linear-gradient(transparent 25%,#171321 100%)}
+
+/* Animate the existing 3x3 expression sheet from the repository library. */
+.hero .layla-sprite{position:absolute;inset:0;z-index:0;background-image:url('./layla-new.webp?v=34');background-repeat:no-repeat;background-size:300% 300%;background-position:0 0;animation:laylaExpressions 5.4s steps(1,end) infinite}
+@keyframes laylaExpressions{
+0%,10%{background-position:0 0}
+11%,21%{background-position:50% 0}
+22%,32%{background-position:100% 0}
+33%,43%{background-position:0 50%}
+44%,54%{background-position:50% 50%}
+55%,65%{background-position:100% 50%}
+66%,76%{background-position:0 100%}
+77%,87%{background-position:50% 100%}
+88%,100%{background-position:100% 100%}
+}
+.hero .shade{z-index:1}.hero .person{z-index:2}
 </style></head>
 <body class="text-mode-hidden"><main class="wrap">
 <header class="top"><div><div class="brand">رفيقتي الإنجليزية <span style="color:#dfa4c5">♥</span></div><div class="sub">تعلّم بالمحادثة، خطوة بخطوة</div></div><div class="pill">نسخة تجريبية</div></header>
-<section class="hero"><div class="shade"></div><div class="person"><h1>ليلى <span style="font-size:15px;color:#f0c8df">Layla</span> <span style="font-size:12px;color:#f3c4dc;font-weight:500">بواسطة سعد رشاد اليافعي</span></h1><p>مرحباً! أنا هنا لنتحدث ونتعلم الإنجليزية معاً.</p></div></section>
+<section class="hero"><div class="layla-sprite" role="img" aria-label="ليلى بتعابير متحركة"></div><div class="shade"></div><div class="person"><h1>ليلى <span style="font-size:15px;color:#f0c8df">Layla</span> <span style="font-size:12px;color:#f3c4dc;font-weight:500">بواسطة سعد رشاد اليافعي</span></h1><p>مرحباً! أنا هنا لنتحدث ونتعلم الإنجليزية معاً.</p></div></section>
 <div class="status"><span class="dot"></span><span id="status">أنا جاهزة لسماعك</span></div>
 <button class="text-toggle" id="toggleText" type="button" aria-expanded="false">💬 عرض المحادثة المكتوبة</button>
 <section class="chat" id="chat"><div class="bubble her"><b>Layla</b><br>Hello! How are you feeling today?<div class="translation">مرحباً! كيف تشعر اليوم؟</div></div></section>
