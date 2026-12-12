@@ -62,10 +62,14 @@ body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 .hero .layla-sprite .layla-eye-right{left:62%}
 .hero .layla-sprite .mouth{left:54%;top:49.5%;width:14%;height:6%}
 
+/* إخفاء الصورة والطبقات القديمة مؤقتاً حتى لا تظهر صورة غير مضبوطة. */
+.hero{background:radial-gradient(ellipse at 50% 25%,#51445f 0%,#30263d 48%,#171321 100%)}
+.hero .layla-sprite,.hero #laylaAvatarStage,.hero>img{display:none!important}
+.hero .shade{background:linear-gradient(transparent 25%,#171321 100%)}
 </style></head>
 <body class="text-mode-hidden"><main class="wrap">
 <header class="top"><div><div class="brand">رفيقتي الإنجليزية <span style="color:#dfa4c5">♥</span></div><div class="sub">تعلّم بالمحادثة، خطوة بخطوة</div></div><div class="pill">نسخة تجريبية</div></header>
-<section class="hero"><div class="layla-sprite" role="img" aria-label="صورة ليلى الثابتة"><span class="layla-eye layla-eye-left"></span><span class="layla-eye layla-eye-right"></span><div class="mouth" id="laylaMouth" aria-hidden="true"></div></div><div class="shade"></div><div class="person"><h1>ليلى <span style="font-size:15px;color:#f0c8df">Layla</span> <span style="font-size:12px;color:#f3c4dc;font-weight:500">بواسطة سعد رشاد اليافعي</span></h1><p>مرحباً! أنا هنا لنتحدث ونتعلم الإنجليزية معاً.</p></div></section>
+<section class="hero"><div class="shade"></div><div class="person"><h1>ليلى <span style="font-size:15px;color:#f0c8df">Layla</span> <span style="font-size:12px;color:#f3c4dc;font-weight:500">بواسطة سعد رشاد اليافعي</span></h1><p>مرحباً! أنا هنا لنتحدث ونتعلم الإنجليزية معاً.</p></div></section>
 <div class="status"><span class="dot"></span><span id="status">أنا جاهزة لسماعك</span></div>
 <button class="text-toggle" id="toggleText" type="button" aria-expanded="false">💬 عرض المحادثة المكتوبة</button>
 <section class="chat" id="chat"><div class="bubble her"><b>Layla</b><br>Hello! How are you feeling today?<div class="translation">مرحباً! كيف تشعر اليوم؟</div></div></section>
