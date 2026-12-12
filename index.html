@@ -64,11 +64,11 @@ body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 
 /* إخفاء الصورة والطبقات القديمة مؤقتاً حتى لا تظهر صورة غير مضبوطة. */
 .hero{background:radial-gradient(ellipse at 50% 25%,#51445f 0%,#30263d 48%,#171321 100%)}
-.hero .layla-sprite,.hero #laylaAvatarStage,.hero>img{display:none!important}
+.hero .layla-sprite{display:block!important}.hero #laylaAvatarStage,.hero>img{display:none!important}
 .hero .shade{background:linear-gradient(transparent 25%,#171321 100%)}
 
 /* Animate the existing 3x3 expression sheet from the repository library. */
-.hero .layla-sprite{position:absolute;inset:0;z-index:0;background-image:url('./layla-new.webp?v=34');background-repeat:no-repeat;background-size:300% 300%;background-position:0 0;animation:laylaExpressions 5.4s steps(1,end) infinite}
+.hero .layla-sprite{position:absolute;inset:0;z-index:0;background-image:url('./layla-new.webp?v=35');background-repeat:no-repeat;background-size:300% 300%;background-position:0 0;animation:laylaExpressions 5.4s steps(1,end) infinite}
 @keyframes laylaExpressions{
 0%,10%{background-position:0 0}
 11%,21%{background-position:50% 0}
