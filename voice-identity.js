@@ -53,8 +53,8 @@
   try{
    const ref=await reference(),v=await embed(pcm),score=cosine(ref,v);
    const percent=Math.max(0,Math.min(100,Math.round(score*100)));
-   if(score>=0.68)status('🎙 تم التعرف على صوتك على الأرجح — تشابه '+percent+'٪');
-   else status('الصوت الحالي لا يطابق البصمة المحفوظة — تشابه '+percent+'٪');
+   if(score>=0.68)status('🎙 تشابه صوتك مع البصمة مرتفع — '+percent+'٪');
+   else status('التشابه مع البصمة المحفوظة منخفض — '+percent+'٪');
   }catch(e){status('تعذر فحص البصمة: '+(e.message||e));}
   finally{checking=false;}
  }
