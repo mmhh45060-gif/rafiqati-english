@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'layla-pwa-v42';
+const CACHE_NAME = 'layla-pwa-v43';
 
 const APP_SHELL = [
   './',
@@ -7,6 +7,7 @@ const APP_SHELL = [
   './manifest.webmanifest',
   './icon.svg',
   './layla-approved.webp',
+  './voice-identity.js',
 ];
 
 self.addEventListener('install', event => {
