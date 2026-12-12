@@ -288,17 +288,23 @@ function stopPlayback() {
   if (audioContext) nextPlayTime = audioContext.currentTime;
 }
 function playPcm24k(base64) {
-  if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioContext.state === 'suspended') audioContext.resume();
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
+  }
+  if (audioContext.state !== 'running') {
+    audioContext.resume().catch(function (error) {
+      console.warn('Layla audio context resume failed:', error);
+    });
+  }
   const binary = atob(base64);
   const count = Math.floor(binary.length / 2);
+  if (!count) return;
   const samples = new Float32Array(count);
   for (let i = 0; i < count; i++) {
     let value = binary.charCodeAt(i * 2) | (binary.charCodeAt(i * 2 + 1) << 8);
     if (value >= 32768) value -= 65536;
     samples[i] = value / 32768;
   }
-  if (!count) return;
   const buffer = audioContext.createBuffer(1, count, 24000);
   buffer.copyToChannel(samples, 0);
   let energy = 0;
@@ -309,13 +315,14 @@ function playPcm24k(base64) {
   const source = audioContext.createBufferSource();
   source.buffer = buffer;
   source.connect(audioContext.destination);
-  // Keep a small playback cushion so incoming network chunks do not start too close to the speaker clock.
+
+  // Keep a 120ms jitter cushion; schedule every chunk on the same audio clock.
   const now = audioContext.currentTime;
-  // A short jitter buffer smooths small network delivery variations.
   const startAt = Math.max(now + 0.12, nextPlayTime);
   source.start(startAt);
   nextPlayTime = startAt + buffer.duration;
   playbackSources.push(source);
+
   const hero = document.querySelector('.hero');
   const delayMs = Math.max(0, (startAt - now) * 1000);
   const mouthTimer = setTimeout(function () {
@@ -330,8 +337,11 @@ function playPcm24k(base64) {
     playbackSources = playbackSources.filter(function (x) { return x !== source; });
     if (!playbackSources.length) {
       if (hero) hero.classList.remove('speaking');
-      const mouth = document.getElementById('laylaMouth');
-      if (mouth) { mouth.style.opacity = '0'; mouth.style.setProperty('--mouth-open', '.08'); }
+      const currentMouth = document.getElementById('laylaMouth');
+      if (currentMouth) {
+        currentMouth.style.opacity = '0';
+        currentMouth.style.setProperty('--mouth-open', '.08');
+      }
     }
   };
 }
