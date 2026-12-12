@@ -134,6 +134,7 @@ body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 <p class="note">بعد السماح باستخدام الميكروفون، تحدث مع ليلى مباشرة؛ ستسمع ردها الصوتي تلقائياً دون زر استماع.</p>
 <footer style="text-align:center;color:#c9bfd1;font-size:12px;line-height:1.9;padding:16px 8px 4px;border-top:1px solid #393246;margin-top:18px">جميع الحقوق محفوظة للمطور <b style="color:#f0c5df">سعد رشاد اليافعي</b><br><a href="tel:773747222" style="color:#e5b2d0;text-decoration:none;direction:ltr;display:inline-block">773747222</a></footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const chat = document.getElementById('chat');
 const statusEl = document.getElementById('status');
@@ -381,7 +382,6 @@ async function connectLive() {
       headers: {
         'Content-Type': 'application/json',
         'apikey': SUPABASE_PUBLISHABLE_KEY,
-        'Authorization': 'Bearer ' + SUPABASE_PUBLISHABLE_KEY
       },
       body: JSON.stringify({})
     });
@@ -700,6 +700,7 @@ window.addEventListener('beforeunload', function () {
 
 setStatus('جاهزة؛ اكتب رسالة أو اضغط الميكروفون لبدء المحادثة المباشرة');
 </script>
+<script src="./layla-owner-auth.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
