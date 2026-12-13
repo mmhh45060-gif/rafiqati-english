@@ -168,6 +168,8 @@ let nextPlayTime = 0;
 // Adaptive audio jitter buffer: grows briefly after a late chunk and recovers gradually.
 let playbackCushion = 0.24;
 let playbackLastChunkAt = 0;
+let lastAudioSentAt = 0;
+let audioActivityTimer = null;
 let learningHistory = [];
 let contextSentForSocket = null;
 try { learningHistory = JSON.parse(localStorage.getItem('laylaLearningHistory') || '[]'); } catch (_) { learningHistory = []; }
@@ -266,8 +268,8 @@ function downsampleTo16k(input, inputRate) {
   }
   return output;
 }
-function sendAudioChunk(floatSamples) {
-  if (window.__laylaVoiceWarningSpeaking) return;
+function sendAudioChunk(floatSamples, keepAlive) {
+  if (!keepAlive && window.__laylaVoiceWarningSpeaking) return;
   if (!socket || socket.readyState !== WebSocket.OPEN || !sessionReady) return;
   const samples = downsampleTo16k(floatSamples, audioContext.sampleRate);
   const pcm = new Uint8Array(samples.length * 2);
@@ -281,6 +283,7 @@ function sendAudioChunk(floatSamples) {
       audio: { data: encodeBytes(pcm), mimeType: 'audio/pcm;rate=16000' }
     }
   }));
+  lastAudioSentAt = Date.now();
 }
 function stopPlayback() {
   playbackTimers.forEach(function (timer) { clearTimeout(timer); });
@@ -569,6 +572,13 @@ async function startMicrophone() {
     micSource.connect(micProcessor);
     micProcessor.connect(audioContext.destination);
     isListening = true;
+    lastAudioSentAt = Date.now();
+    if (audioActivityTimer) clearInterval(audioActivityTimer);
+    audioActivityTimer = setInterval(function () {
+      if (!isListening || !socket || socket.readyState !== WebSocket.OPEN || !sessionReady) return;
+      // Send a short silent PCM frame only if no microphone frame has been sent recently.
+      if (Date.now() - lastAudioSentAt > 2600) sendAudioChunk(new Float32Array(4096), true);
+    }, 3000);
     document.querySelector('.hero').classList.add('listening');
     mic.classList.add('listening');
     mic.textContent = '⏹';
@@ -582,6 +592,7 @@ async function startMicrophone() {
   }
 }
 function stopMicrophone() {
+  if (audioActivityTimer) { clearInterval(audioActivityTimer); audioActivityTimer = null; }
   const nativeBackground = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LaylaBackground;
   if (nativeBackground && nativeBackground.stopService) nativeBackground.stopService().catch(function (error) { console.warn('Layla foreground service stop failed:', error); });
   if (micProcessor) { try { micProcessor.disconnect(); } catch (_) {} micProcessor.onaudioprocess = null; micProcessor = null; }
