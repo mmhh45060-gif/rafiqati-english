@@ -2,7 +2,7 @@
 (function(){
  'use strict';
  const MODEL_URL='https://huggingface.co/Pawls2theWall/equivl-ecapa-voxceleb-onnx/resolve/main/model_fp16.onnx';
- let sessionPromise=null, refPromise=null, refVector=null, pending=[], pendingLength=0, checking=false, lastCheck=0;
+ let sessionPromise=null, refPromise=null, refVector=null, pending=[], pendingLength=0, checking=false, lastCheck=0, lastWarningAt=0;
  function status(t){const el=document.getElementById('status');if(el)el.textContent=t;}
  function db(){return new Promise((resolve,reject)=>{const q=indexedDB.open('laylaVoiceSamples',1);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});}
  async function samples(){const d=await db();return new Promise((resolve,reject)=>{const q=d.transaction('samples','readonly').objectStore('samples').getAll();q.onsuccess=()=>resolve(q.result||[]);q.onerror=()=>reject(q.error);});}
@@ -48,17 +48,34 @@
   })().finally(()=>{refPromise=null;});
   return refPromise;
  }
+ function warnDifferentVoice(){
+  const now=Date.now();
+  if(now-lastWarningAt<10000)return;
+  lastWarningAt=now;
+  if(!('speechSynthesis' in window)||!window.SpeechSynthesisUtterance){status('⚠️ لم أتعرف على الصوت؛ هذا ليس صوت سعد. المحادثة ما زالت مفتوحة.');return;}
+  try{
+   window.speechSynthesis.cancel();
+   const utterance=new SpeechSynthesisUtterance('لم أتعرف على هذا الصوت. هذا ليس صوت سعد. سأبقى منتظرة حتى يعود سعد أو ينهي المحادثة.');
+   utterance.lang='ar-SA';utterance.rate=0.92;utterance.pitch=1;
+   window.__laylaVoiceWarningSpeaking=true;
+   utterance.onend=()=>{window.__laylaVoiceWarningSpeaking=false;};
+   utterance.onerror=()=>{window.__laylaVoiceWarningSpeaking=false;};
+   window.speechSynthesis.speak(utterance);
+   status('⚠️ لم أتعرف على الصوت؛ هذا ليس صوت سعد. المحادثة مستمرة.');
+  }catch(e){window.__laylaVoiceWarningSpeaking=false;status('⚠️ لم أتعرف على الصوت؛ هذا ليس صوت سعد.');}
+ }
  async function compare(pcm){
   if(checking)return;checking=true;
   try{
    const ref=await reference(),v=await embed(pcm),score=cosine(ref,v);
    const percent=Math.max(0,Math.min(100,Math.round(score*100)));
    if(score>=0.68)status('🎙 تشابه صوتك مع البصمة مرتفع — '+percent+'٪');
-   else status('التشابه مع البصمة المحفوظة منخفض — '+percent+'٪');
+   else {status('⚠️ لم أتعرف على الصوت؛ هذا ليس صوت سعد — '+percent+'٪. المحادثة مستمرة.');warnDifferentVoice();}
   }catch(e){status('تعذر فحص البصمة: '+(e.message||e));}
   finally{checking=false;}
  }
  function observe(chunk,sampleRate){
+  if(window.__laylaVoiceWarningSpeaking)return;
   if(localStorage.getItem('laylaVoiceSamplesEnabled')!=='true')return;
   const copy=new Float32Array(chunk);pending.push(copy);pendingLength+=copy.length;
   if(pendingLength>=sampleRate*5&&!checking&&Date.now()-lastCheck>12000){
