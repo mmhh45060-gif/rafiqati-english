@@ -49,20 +49,9 @@
   return refPromise;
  }
  function warnDifferentVoice(){
-  const now=Date.now();
-  if(now-lastWarningAt<10000)return;
-  lastWarningAt=now;
-  if(!('speechSynthesis' in window)||!window.SpeechSynthesisUtterance){status('⚠️ لم أتعرف على الصوت؛ هذا ليس صوت سعد. المحادثة ما زالت مفتوحة.');return;}
-  try{
-   window.speechSynthesis.cancel();
-   const utterance=new SpeechSynthesisUtterance('لم أتعرف على هذا الصوت. هذا ليس صوت سعد. سأبقى منتظرة حتى يعود سعد أو ينهي المحادثة.');
-   utterance.lang='ar-SA';utterance.rate=0.92;utterance.pitch=1;
-   window.__laylaVoiceWarningSpeaking=true;
-   utterance.onend=()=>{window.__laylaVoiceWarningSpeaking=false;};
-   utterance.onerror=()=>{window.__laylaVoiceWarningSpeaking=false;};
-   window.speechSynthesis.speak(utterance);
-   status('⚠️ لم أتعرف على الصوت؛ هذا ليس صوت سعد. المحادثة مستمرة.');
-  }catch(e){window.__laylaVoiceWarningSpeaking=false;status('⚠️ لم أتعرف على الصوت؛ هذا ليس صوت سعد.');}
+  // Mixed room audio is not reliable proof of a different speaker.
+  // Never interrupt the live conversation or speak a warning over the user.
+  status('الصوت المحيط غير واضح؛ أتجاهل نتيجة التحقق وأواصل الاستماع.');
  }
  async function compare(pcm){
   if(checking)return;checking=true;
@@ -72,8 +61,9 @@
    if(score>=0.68){lowScoreCount=0;status('🎙 تم التعرف على صوت سعد — '+percent+'٪');}
    else {
     lowScoreCount++;
-    if(lowScoreCount<2)status('🔎 التشابه غير حاسم ('+percent+'٪)؛ أعيد فحص صوتك للتأكد…');
-    else {status('⚠️ لم أتعرف على الصوت بعد فحصين متتاليين — '+percent+'٪. المحادثة مستمرة.');warnDifferentVoice();}
+    // Nearby voices, echo and room noise can lower similarity. Treat a low score
+    // as inconclusive; keep listening and do not warn or interrupt the user.
+    status('🔎 يوجد صوت محيط أو تداخل؛ لم أحسم هوية المتحدث، وسأواصل المحادثة دون مقاطعة.');
    }
   }catch(e){status('تعذر فحص البصمة: '+(e.message||e));}
   finally{checking=false;}
