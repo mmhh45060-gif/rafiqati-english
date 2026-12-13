@@ -264,6 +264,7 @@ function downsampleTo16k(input, inputRate) {
   return output;
 }
 function sendAudioChunk(floatSamples) {
+  if (window.__laylaVoiceWarningSpeaking) return;
   if (!socket || socket.readyState !== WebSocket.OPEN || !sessionReady) return;
   const samples = downsampleTo16k(floatSamples, audioContext.sampleRate);
   const pcm = new Uint8Array(samples.length * 2);
@@ -545,8 +546,8 @@ async function startMicrophone() {
     micProcessor = audioContext.createScriptProcessor(4096, 1, 1);
     micProcessor.onaudioprocess = function (event) {
       const input = event.inputBuffer.getChannelData(0);
-      if (window.LaylaVoiceIdentity) window.LaylaVoiceIdentity.observe(input, audioContext.sampleRate);
-      sendAudioChunk(new Float32Array(input));
+      if (!window.__laylaVoiceWarningSpeaking && window.LaylaVoiceIdentity) window.LaylaVoiceIdentity.observe(input, audioContext.sampleRate);
+      if (!window.__laylaVoiceWarningSpeaking) sendAudioChunk(new Float32Array(input));
       event.outputBuffer.getChannelData(0).fill(0);
     };
     micSource.connect(micProcessor);
