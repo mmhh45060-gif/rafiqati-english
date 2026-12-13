@@ -165,6 +165,9 @@ let lastReply = 'Hello! How are you feeling today?';
 let playbackSources = [];
 let playbackTimers = [];
 let nextPlayTime = 0;
+// Adaptive audio jitter buffer: grows briefly after a late chunk and recovers gradually.
+let playbackCushion = 0.24;
+let playbackLastChunkAt = 0;
 let learningHistory = [];
 let contextSentForSocket = null;
 try { learningHistory = JSON.parse(localStorage.getItem('laylaLearningHistory') || '[]'); } catch (_) { learningHistory = []; }
@@ -289,6 +292,8 @@ function stopPlayback() {
   const mouth = document.getElementById('laylaMouth');
   if (mouth) { mouth.style.opacity = '0'; mouth.style.setProperty('--mouth-open', '.08'); }
   if (audioContext) nextPlayTime = audioContext.currentTime;
+  playbackLastChunkAt = 0;
+  playbackCushion = 0.24;
 }
 function playPcm24k(base64) {
   if (!audioContext) {
@@ -319,9 +324,20 @@ function playPcm24k(base64) {
   source.buffer = buffer;
   source.connect(audioContext.destination);
 
-  // Keep a 120ms jitter cushion; schedule every chunk on the same audio clock.
+  // Adapt the lead-in to network jitter instead of relying on a fixed 120ms.
   const now = audioContext.currentTime;
-  const startAt = Math.max(now + 0.12, nextPlayTime);
+  const wallNow = Date.now();
+  if (playbackLastChunkAt) {
+    const arrivalGap = wallNow - playbackLastChunkAt;
+    const audioGapMs = Math.max(0, (now - nextPlayTime) * 1000);
+    if (audioGapMs > 35 || arrivalGap > 180) {
+      playbackCushion = Math.min(0.65, playbackCushion + 0.07);
+    } else {
+      playbackCushion = Math.max(0.18, playbackCushion - 0.004);
+    }
+  }
+  playbackLastChunkAt = wallNow;
+  const startAt = Math.max(now + playbackCushion, nextPlayTime);
   source.start(startAt);
   nextPlayTime = startAt + buffer.duration;
   playbackSources.push(source);
