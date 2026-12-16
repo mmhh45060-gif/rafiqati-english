@@ -86,6 +86,7 @@ body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 .hero>img.layla-photo{display:block!important;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 24%;z-index:0}
 
 /* نافذة بصمة صوت المالك - اختيارية ولا تظهر تلقائياً */
+.voice-mode-toggle{display:block;width:100%;margin:10px 0 6px;padding:13px;border:1px solid #8d78cf;border-radius:14px;background:#33283f;color:#fff;font-size:14px;font-weight:800;cursor:pointer}.voice-mode-toggle.off{border-color:#668b78;background:#20382f}.voice-mode-hint{text-align:center;color:#c5bdd0;font-size:11px;margin:4px 0 10px;line-height:1.6}
 .voice-print-open{display:block;width:100%;margin:10px 0 14px;padding:13px;border:1px solid #8d78cf;border-radius:14px;background:#282238;color:#f4eafa;font-weight:700;font-size:14px}
 .voice-modal{position:fixed;inset:0;z-index:1000;background:#090811dd;display:none;align-items:center;justify-content:center;padding:14px}
 .voice-modal.open{display:flex}
@@ -128,7 +129,8 @@ body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 <div class="chat-tools" style="display:flex;justify-content:flex-end;margin:8px 0"><button type="button" id="clearChat" class="btn secondary" style="padding:9px 13px;font-size:12px">🗑 مسح كل المحادثة</button></div>
 <section class="chat" id="chat"><div class="bubble her"><b>Layla</b><br>Hello! How are you feeling today?<div class="translation">مرحباً! كيف تشعر اليوم؟</div></div></section>
 <button class="permission-btn" id="allowMic" type="button">🔓 السماح باستخدام الميكروفون</button>
-<button class="mic" id="mic" aria-label="ابدأ المحادثة المباشرة">🎙</button><div class="label" id="miclabel">بعد السماح بالميكروفون اضغط هنا لبدء محادثة مباشرة مع ليلى</div>
+<button class="mic" id="mic" aria-label="ابدأ المحادثة المباشرة">🎙</button>
+<button type="button" class="voice-mode-toggle" id="voiceModeToggle" aria-pressed="false">🔒 بصمة الصوت: مفعّلة</button><div class="voice-mode-hint" id="voiceModeHint">ليلى تتحقق من صوت سعد قبل متابعة الحوار.</div><div class="label" id="miclabel">بعد السماح بالميكروفون اضغط هنا لبدء محادثة مباشرة مع ليلى</div>
 <div class="inputrow"><input id="message" placeholder="أو اكتب رسالتك هنا..." autocomplete="off"><button class="send" id="send">إرسال</button></div>
 <div class="controls" style="margin-top:12px"><button class="btn secondary" id="stop">⏹ إنهاء المحادثة</button></div>
 <p class="note">بعد السماح باستخدام الميكروفون، تحدث مع ليلى مباشرة؛ ستسمع ردها الصوتي تلقائياً دون زر استماع.</p>
@@ -160,6 +162,24 @@ let micProcessor = null;
 let isListening = false;
 let voiceVerified = false;
 let lastVoiceVerification = null;
+const VOICE_GUARD_KEY = 'laylaVoiceGuardEnabled';
+function voiceGuardEnabled() {
+  const saved = localStorage.getItem(VOICE_GUARD_KEY);
+  return saved === null ? localStorage.getItem('laylaVoiceSamplesEnabled') === 'true' : saved === 'true';
+}
+function updateVoiceModeButton() {
+  const button = document.getElementById('voiceModeToggle');
+  const hint = document.getElementById('voiceModeHint');
+  if (!button) return;
+  const enabled = voiceGuardEnabled();
+  button.classList.toggle('off', !enabled);
+  button.setAttribute('aria-pressed', String(enabled));
+  button.textContent = enabled ? '🔒 بصمة الصوت: مفعّلة' : '🔓 بصمة الصوت: متوقفة';
+  if (hint) hint.textContent = enabled
+    ? 'ليلى تتحقق من صوت سعد قبل متابعة الحوار.'
+    : 'وضع مفتوح: ليلى تتحدث مع أي شخص دون التحقق من البصمة.';
+}
+
 let currentInputText = '';
 let currentOutputText = '';
 let typedPending = false;
@@ -295,7 +315,7 @@ function downsampleTo16k(input, inputRate) {
 }
 function sendAudioChunk(floatSamples, keepAlive) {
   if (!keepAlive && window.__laylaVoiceWarningSpeaking) return;
-  if (localStorage.getItem('laylaVoiceSamplesEnabled') === 'true' && !voiceVerified) return;
+  if (voiceGuardEnabled() && !voiceVerified) return;
   if (!socket || socket.readyState !== WebSocket.OPEN || !sessionReady) return;
   const samples = downsampleTo16k(floatSamples, audioContext.sampleRate);
   const pcm = new Uint8Array(samples.length * 2);
@@ -609,7 +629,7 @@ async function startMicrophone() {
     mic.classList.add('listening');
     mic.textContent = '⏹';
     miclabel.textContent = 'اضغط لإيقاف الميكروفون';
-    setStatus(localStorage.getItem('laylaVoiceSamplesEnabled') === 'true' ? 'الميكروفون يعمل؛ جارٍ التحقق من بصمة صوت سعد قبل تمرير الكلام إلى ليلى...' : 'أستمع إليك... تحدث بالإنجليزية أو العربية');
+    setStatus(voiceGuardEnabled() ? 'الميكروفون يعمل؛ جارٍ التحقق من بصمة صوت سعد قبل تمرير الكلام إلى ليلى...' : 'أستمع إليك... تحدث بالإنجليزية أو العربية');
   } catch (error) {
     if (micStream) { micStream.getTracks().forEach(function (track) { track.stop(); }); micStream = null; }
     const nativeBackground = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LaylaBackground;
@@ -652,6 +672,24 @@ async function sendText() {
     setStatus(error.message || 'تعذر إرسال الرسالة');
   }
 }
+document.getElementById('voiceModeToggle').addEventListener('click', function() {
+  const next = !voiceGuardEnabled();
+  if (next) {
+    localStorage.setItem('laylaVoiceSamplesEnabled', 'true');
+    if (window.LaylaVoiceIdentity) window.LaylaVoiceIdentity.reset();
+    voiceVerified = false;
+    lastVoiceVerification = null;
+    setStatus('تم تفعيل بصمة الصوت. جارٍ التحقق من صوت سعد؛ تأكد من وجود عينات محفوظة.');
+  } else {
+    voiceVerified = true;
+    lastVoiceVerification = true;
+    setStatus('تم إيقاف بصمة الصوت. ليلى تستطيع التحدث مع أي شخص دون التحقق.');
+  }
+  localStorage.setItem(VOICE_GUARD_KEY, String(next));
+  updateVoiceModeButton();
+});
+updateVoiceModeButton();
+
 document.getElementById('send').addEventListener('click', sendText);
 messageInput.addEventListener('keydown', function (event) {
   if (event.key === 'Enter') { event.preventDefault(); sendText(); }
