@@ -137,7 +137,7 @@ body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 <footer style="text-align:center;color:#c9bfd1;font-size:12px;line-height:1.9;padding:16px 8px 4px;border-top:1px solid #393246;margin-top:18px">جميع الحقوق محفوظة للمطور <b style="color:#f0c5df">سعد رشاد اليافعي</b><br><a href="tel:773747222" style="color:#e5b2d0;text-decoration:none;direction:ltr;display:inline-block">773747222</a></footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js"></script>
-<script src="./voice-identity.js?v=3"></script>
+<script src="./voice-identity.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const chat = document.getElementById('chat');
@@ -681,9 +681,11 @@ document.getElementById('voiceModeToggle').addEventListener('click', function() 
     lastVoiceVerification = null;
     setStatus('تم تفعيل بصمة الصوت. جارٍ التحقق من صوت سعد؛ تأكد من وجود عينات محفوظة.');
   } else {
+    localStorage.setItem(VOICE_GUARD_KEY, 'false');
+    if (window.LaylaVoiceIdentity && window.LaylaVoiceIdentity.disable) window.LaylaVoiceIdentity.disable();
     voiceVerified = true;
     lastVoiceVerification = true;
-    setStatus('تم إيقاف بصمة الصوت. ليلى تستطيع التحدث مع أي شخص دون التحقق.');
+    setStatus('تم إيقاف فحص بصمة الصوت نهائياً. لن يتم تحليل صوت الميكروفون.');
   }
   localStorage.setItem(VOICE_GUARD_KEY, String(next));
   updateVoiceModeButton();
