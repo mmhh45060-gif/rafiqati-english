@@ -2,7 +2,8 @@
 (function(){
  'use strict';
  const MODEL_URL='https://huggingface.co/Pawls2theWall/equivl-ecapa-voxceleb-onnx/resolve/main/model_fp16.onnx';
- let sessionPromise=null, refPromise=null, refVector=null, pending=[], pendingLength=0, checking=false, lastCheck=0, lastWarningAt=0, lowScoreCount=0;
+ let sessionPromise=null, refPromise=null, refVector=null, pending=[], pendingLength=0, checking=false, lastCheck=0, lowScoreCount=0, verificationState=null;
+ function publishVerification(value){if(verificationState===value)return;verificationState=value;window.dispatchEvent(new CustomEvent('layla-voice-verification',{detail:{verified:value}}));}
  function status(t){const el=document.getElementById('status');if(el)el.textContent=t;}
  function db(){return new Promise((resolve,reject)=>{const q=indexedDB.open('laylaVoiceSamples',1);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});}
  async function samples(){const d=await db();return new Promise((resolve,reject)=>{const q=d.transaction('samples','readonly').objectStore('samples').getAll();q.onsuccess=()=>resolve(q.result||[]);q.onerror=()=>reject(q.error);});}
@@ -48,24 +49,24 @@
   })().finally(()=>{refPromise=null;});
   return refPromise;
  }
- function warnDifferentVoice(){
-  // Mixed room audio is not reliable proof of a different speaker.
-  // Never interrupt the live conversation or speak a warning over the user.
-  status('الصوت المحيط غير واضح؛ أتجاهل نتيجة التحقق وأواصل الاستماع.');
- }
  async function compare(pcm){
   if(checking)return;checking=true;
   try{
    const ref=await reference(),v=await embed(pcm),score=cosine(ref,v);
    const percent=Math.max(0,Math.min(100,Math.round(score*100)));
-   if(score>=0.68){lowScoreCount=0;status('🎙 تم التعرف على صوت سعد — '+percent+'٪');}
-   else {
+   if(score>=0.68){
+    lowScoreCount=0;
+    publishVerification(true);
+    status('🎙 تم التعرف على صوت سعد — '+percent+'٪. المحادثة مستمرة.');
+   }else{
     lowScoreCount++;
-    // Nearby voices, echo and room noise can lower similarity. Treat a low score
-    // as inconclusive; keep listening and do not warn or interrupt the user.
-    status('🔎 يوجد صوت محيط أو تداخل؛ لم أحسم هوية المتحدث، وسأواصل المحادثة دون مقاطعة.');
+    status('🔎 لم أتعرف على الصوت بعد ('+percent+'٪). أواصل الفحص والاستماع دون إنهاء الجلسة.');
+    if(lowScoreCount>=2)publishVerification(false);
    }
-  }catch(e){status('تعذر فحص البصمة: '+(e.message||e));}
+  }catch(e){
+   status('تعذر فحص البصمة الصوتية: '+(e.message||e));
+   window.dispatchEvent(new CustomEvent('layla-voice-verification-error',{detail:{message:e.message||String(e)}}));
+  }
   finally{checking=false;}
  }
  function observe(chunk,sampleRate){
@@ -77,5 +78,5 @@
    pending=[];pendingLength=0;lastCheck=Date.now();compare(resample(joined,sampleRate,16000));
   }
  }
- window.LaylaVoiceIdentity={observe,reset:function(){refVector=null;refPromise=null;pending=[];pendingLength=0;lowScoreCount=0;lastCheck=0;}};
+ window.LaylaVoiceIdentity={observe,isVerified:function(){return verificationState===true;},reset:function(){refVector=null;refPromise=null;pending=[];pendingLength=0;lowScoreCount=0;lastCheck=0;publishVerification(null);}};
 })();
