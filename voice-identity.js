@@ -2,9 +2,9 @@
 (function(){
  'use strict';
  const MODEL_URL='https://huggingface.co/Pawls2theWall/equivl-ecapa-voxceleb-onnx/resolve/main/model_fp16.onnx';
- let sessionPromise=null, refPromise=null, refVector=null, pending=[], pendingLength=0, checking=false, lastCheck=0, lowScoreCount=0, verificationState=null;
+ let sessionPromise=null, refPromise=null, refVector=null, pending=[], pendingLength=0, checking=false, lastCheck=0, lowScoreCount=0, verificationState=null, manuallyDisabled=false;
  function publishVerification(value){if(verificationState===value)return;verificationState=value;window.dispatchEvent(new CustomEvent('layla-voice-verification',{detail:{verified:value}}));}
- function status(t){const el=document.getElementById('status');if(el)el.textContent=t;}
+ function status(t){if(manuallyDisabled||!recognitionEnabled())return;const el=document.getElementById('status');if(el)el.textContent=t;}
  function db(){return new Promise((resolve,reject)=>{const q=indexedDB.open('laylaVoiceSamples',1);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});}
  async function samples(){const d=await db();return new Promise((resolve,reject)=>{const q=d.transaction('samples','readonly').objectStore('samples').getAll();q.onsuccess=()=>resolve(q.result||[]);q.onerror=()=>reject(q.error);});}
  async function model(){
@@ -77,7 +77,7 @@
   return localStorage.getItem('laylaVoiceSamplesEnabled')==='true';
  }
  function observe(chunk,sampleRate){
-  if(!recognitionEnabled())return;
+  if(manuallyDisabled||!recognitionEnabled())return;
   if(window.__laylaVoiceWarningSpeaking)return;
   if(localStorage.getItem('laylaVoiceSamplesEnabled')!=='true')return;
   const copy=new Float32Array(chunk);pending.push(copy);pendingLength+=copy.length;
@@ -90,11 +90,11 @@
   observe,
   isVerified:function(){return verificationState===true;},
   disable:function(){
-   pending=[];pendingLength=0;lowScoreCount=0;lastCheck=0;
+   manuallyDisabled=true;pending=[];pendingLength=0;lowScoreCount=0;lastCheck=0;
    verificationState=true;
   },
   reset:function(){
-   refVector=null;refPromise=null;pending=[];pendingLength=0;lowScoreCount=0;lastCheck=0;
+   manuallyDisabled=false;refVector=null;refPromise=null;pending=[];pendingLength=0;lowScoreCount=0;lastCheck=0;
    publishVerification(null);
   }
  };
