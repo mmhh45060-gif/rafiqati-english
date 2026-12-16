@@ -135,7 +135,7 @@ body.text-mode-hidden #chat,body.text-mode-hidden .inputrow{display:none}
 <footer style="text-align:center;color:#c9bfd1;font-size:12px;line-height:1.9;padding:16px 8px 4px;border-top:1px solid #393246;margin-top:18px">جميع الحقوق محفوظة للمطور <b style="color:#f0c5df">سعد رشاد اليافعي</b><br><a href="tel:773747222" style="color:#e5b2d0;text-decoration:none;direction:ltr;display:inline-block">773747222</a></footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js"></script>
-<script src="./voice-identity.js?v=2"></script>
+<script src="./voice-identity.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const chat = document.getElementById('chat');
@@ -158,6 +158,8 @@ let audioContext = null;
 let micSource = null;
 let micProcessor = null;
 let isListening = false;
+let voiceVerified = false;
+let lastVoiceVerification = null;
 let currentInputText = '';
 let currentOutputText = '';
 let typedPending = false;
@@ -176,6 +178,29 @@ try { learningHistory = JSON.parse(localStorage.getItem('laylaLearningHistory') 
 if (!Array.isArray(learningHistory)) learningHistory = [];
 
 function setStatus(text) { statusEl.textContent = text; }
+function sendVoiceControlPrompt(text) {
+  if (!socket || socket.readyState !== WebSocket.OPEN || !sessionReady) return;
+  socket.send(JSON.stringify({ realtimeInput: { text: text } }));
+}
+window.addEventListener('layla-voice-verification', function(event) {
+  const verified = event && event.detail ? event.detail.verified : null;
+  const previous = lastVoiceVerification;
+  lastVoiceVerification = verified;
+  voiceVerified = verified === true;
+  if (verified === false && previous !== false) {
+    setStatus('لم أتعرف على الصوت. الميكروفون مستمر في الفحص، والمحادثة محمية حتى يعود صوت سعد.');
+    sendVoiceControlPrompt('تنبيه مهم: فشل التحقق من بصمة المتحدث. قولي بصوتك العربي الواضح: «عذراً، لم أتعرف على صوتك. أنت لست صاحب الصوت المسجل. سأواصل الاستماع حتى أتعرف على صوت سعد من جديد». لا تجيبي عن أي طلب أو تكشفي أي معلومات. ابقي هادئة وانتظري التحقق الصحيح. لا تطلبي إنهاء الجلسة.');
+  } else if (verified === true && previous !== true) {
+    setStatus('تم التعرف على صوت سعد. استؤنفت المحادثة.');
+    sendVoiceControlPrompt('تم التحقق الآن من أن المتحدث هو سعد صاحب الصوت المسجل. أخبريه باختصار أنك تعرفت على صوته من جديد، ثم استأنفي المحادثة بشكل طبيعي مع الاحتفاظ بسياق الحديث السابق.');
+  } else if (verified === null) {
+    setStatus('جارٍ التحقق من بصمة الصوت؛ سيظل الميكروفون يعمل أثناء الفحص.');
+  }
+});
+window.addEventListener('layla-voice-verification-error', function(event) {
+  const message = event && event.detail ? event.detail.message : 'خطأ غير معروف';
+  setStatus('تعذر التحقق من البصمة: ' + message + ' — لم يتم إغلاق الميكروفون أو جلسة المحادثة.');
+});
 document.getElementById('clearChat').addEventListener('click', function () {
   if (!confirm('هل أنت متأكد من مسح جميع رسائل المحادثة المحفوظة؟')) return;
   learningHistory = [];
@@ -270,6 +295,7 @@ function downsampleTo16k(input, inputRate) {
 }
 function sendAudioChunk(floatSamples, keepAlive) {
   if (!keepAlive && window.__laylaVoiceWarningSpeaking) return;
+  if (localStorage.getItem('laylaVoiceSamplesEnabled') === 'true' && !voiceVerified) return;
   if (!socket || socket.readyState !== WebSocket.OPEN || !sessionReady) return;
   const samples = downsampleTo16k(floatSamples, audioContext.sampleRate);
   const pcm = new Uint8Array(samples.length * 2);
@@ -583,7 +609,7 @@ async function startMicrophone() {
     mic.classList.add('listening');
     mic.textContent = '⏹';
     miclabel.textContent = 'اضغط لإيقاف الميكروفون';
-    setStatus('أستمع إليك... تحدث بالإنجليزية أو العربية');
+    setStatus(localStorage.getItem('laylaVoiceSamplesEnabled') === 'true' ? 'الميكروفون يعمل؛ جارٍ التحقق من بصمة صوت سعد قبل تمرير الكلام إلى ليلى...' : 'أستمع إليك... تحدث بالإنجليزية أو العربية');
   } catch (error) {
     if (micStream) { micStream.getTracks().forEach(function (track) { track.stop(); }); micStream = null; }
     const nativeBackground = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LaylaBackground;
