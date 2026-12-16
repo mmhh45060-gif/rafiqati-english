@@ -52,7 +52,9 @@
  async function compare(pcm){
   if(checking)return;checking=true;
   try{
-   const ref=await reference(),v=await embed(pcm),score=cosine(ref,v);
+   const ref=await reference(),v=await embed(pcm);
+   if(!recognitionEnabled())return;
+   const score=cosine(ref,v);
    const percent=Math.max(0,Math.min(100,Math.round(score*100)));
    if(score>=0.68){
     lowScoreCount=0;
@@ -69,7 +71,13 @@
   }
   finally{checking=false;}
  }
+ function recognitionEnabled(){
+  const guard=localStorage.getItem('laylaVoiceGuardEnabled');
+  if(guard!==null)return guard==='true';
+  return localStorage.getItem('laylaVoiceSamplesEnabled')==='true';
+ }
  function observe(chunk,sampleRate){
+  if(!recognitionEnabled())return;
   if(window.__laylaVoiceWarningSpeaking)return;
   if(localStorage.getItem('laylaVoiceSamplesEnabled')!=='true')return;
   const copy=new Float32Array(chunk);pending.push(copy);pendingLength+=copy.length;
@@ -78,5 +86,16 @@
    pending=[];pendingLength=0;lastCheck=Date.now();compare(resample(joined,sampleRate,16000));
   }
  }
- window.LaylaVoiceIdentity={observe,isVerified:function(){return verificationState===true;},reset:function(){refVector=null;refPromise=null;pending=[];pendingLength=0;lowScoreCount=0;lastCheck=0;publishVerification(null);}};
+ window.LaylaVoiceIdentity={
+  observe,
+  isVerified:function(){return verificationState===true;},
+  disable:function(){
+   pending=[];pendingLength=0;lowScoreCount=0;lastCheck=0;
+   verificationState=true;
+  },
+  reset:function(){
+   refVector=null;refPromise=null;pending=[];pendingLength=0;lowScoreCount=0;lastCheck=0;
+   publishVerification(null);
+  }
+ };
 })();
